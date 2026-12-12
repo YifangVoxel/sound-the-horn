@@ -1,0 +1,58 @@
+name: Bug report / 故障反馈
+description: Report a crash, rendering issue, or other problem. / 报告崩溃、渲染异常或其他故障。
+labels: ["bug"]
+body:
+  - type: input
+    id: minecraft-version
+    attributes:
+      label: Minecraft version / Minecraft 版本
+      placeholder: "1.21.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod loader / 加载器
+      options:
+        - Fabric
+        - Forge
+        - NeoForge
+        - Other / 其他
+    validations:
+      required: true
+  - type: input
+    id: mod-version
+    attributes:
+      label: Sound the Horn! version / 模组版本
+      description: Include the full version number or JAR filename. / 请填写完整版本号或 JAR 文件名。
+      placeholder: "2.5.0+fabric.1.21.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: game-mode
+    attributes:
+      label: Where did it happen? / 问题出现在哪里？
+      options:
+        - Launch or main menu / 启动或主菜单
+        - Single-player / 单人世界
+        - LAN world / 局域网世界
+        - Dedicated server / 专用服务器
+        - Other or unsure / 其他或不确定
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: List the actions that trigger the problem, including the horn, module, or tape if relevant. / 请按顺序写出触发问题的操作，相关时请注明喇叭、插件或磁带。
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened and what did you expect? / 实际表现与预期表现
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs, screenshots, or other details / 日志、截图或其他信息
+      description: Attach the crash report or relevant part of latest.log if available. Include your loader version, relevant mods, or shader pack when useful. Remove personal details from attachments. / 如有崩溃报告或 latest.log 的相关片段，可在此附上。也可以提供加载器版本、相关模组或光影包。上传前请移除个人信息。

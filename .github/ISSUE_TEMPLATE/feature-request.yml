@@ -1,0 +1,23 @@
+name: Feature request / 功能建议
+description: Suggest a feature, balance change, or quality-of-life improvement. / 提出新功能、平衡性或体验改进建议。
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see? / 你希望加入或改进什么？
+      description: Describe how your idea would work in game. / 可以描述这个想法在游戏中如何运作。
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why would it help? / 这项改进能带来什么？
+      description: Share a gameplay example or describe the problem you ran into. / 可以举一个游玩场景，或说说你遇到的问题。
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context / 补充信息
+      description: Add screenshots, references, or the Minecraft and mod versions if relevant. / 如果有截图、参考资料或相关版本信息，可以附在这里。
