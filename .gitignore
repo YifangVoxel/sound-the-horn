@@ -1,0 +1,15 @@
+/.gradle/
+/.gradle-home/
+/.gradle-home21/
+/.gradle-tools/
+/build/
+/run/
+/run-gametest/
+/run-smoke/
+/run-multiplayer-*/
+/run-integration-smoke/
+/soundhorn-recordings/
+/run-data/
+/src/generated/
+/.idea/
+/*.iml

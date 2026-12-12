@@ -1,0 +1,20 @@
+{
+  "parent": "soundhorn:the_human_radio",
+  "display": {
+    "icon": {
+      "item": "soundhorn:deep_dark_tape"
+    },
+    "title": {
+      "translate": "advancements.soundhorn.pirated_music.title"
+    },
+    "description": {
+      "translate": "advancements.soundhorn.pirated_music.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

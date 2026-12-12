@@ -1,0 +1,20 @@
+{
+  "parent": "soundhorn:you_found_my_playlist",
+  "display": {
+    "icon": {
+      "item": "minecraft:bookshelf"
+    },
+    "title": {
+      "translate": "advancements.soundhorn.chrono_bibliotheca.title"
+    },
+    "description": {
+      "translate": "advancements.soundhorn.chrono_bibliotheca.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+package cn.yifang.soundhorn;
+
+import net.minecraft.core.HolderLookup;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CustomRecipe;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.level.Level;
+
+final class HornSkinRecipe extends CustomRecipe {
+    HornSkinRecipe(CraftingBookCategory category) { super(category); }
+
+    @Override public boolean matches(CraftingInput grid, Level level) { return !horn(grid).isEmpty(); }
+    @Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 2; }
+    @Override public RecipeSerializer<?> getSerializer() { return SoundHorn.HORN_SKIN.get(); }
+
+    @Override
+    public ItemStack assemble(CraftingInput grid, HolderLookup.Provider registries) {
+        ItemStack upgraded = horn(grid).copy();
+        if (!upgraded.isEmpty()) HornParts.applySculk(upgraded);
+        return upgraded;
+    }
+
+    private static ItemStack horn(CraftingInput grid) {
+        ItemStack horn = ItemStack.EMPTY;
+        boolean hasTrim = false;
+        for (int slot = 0; slot < grid.size(); slot++) {
+            ItemStack stack = grid.getItem(slot);
+            if (stack.isEmpty()) continue;
+            if (!hasTrim && stack.is(SoundHorn.SCULK_TRIM.get())) hasTrim = true;
+            else if (horn.isEmpty() && stack.is(SoundHorn.HORN.get()) && !HornParts.isSculk(stack)) horn = stack;
+            else return ItemStack.EMPTY;
+        }
+        return hasTrim ? horn : ItemStack.EMPTY;
+    }
+}

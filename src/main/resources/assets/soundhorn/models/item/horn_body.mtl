@@ -1,0 +1,4 @@
+newmtl horn
+Kd 1 1 1
+forge_TintIndex -1
+map_Kd #skin

@@ -1,0 +1,142 @@
+package cn.yifang.soundhorn;
+
+import cn.yifang.soundhorn.client.HornClient;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+
+import javax.annotation.Nullable;
+import java.util.List;
+
+public final class HornItem extends Item {
+    private static final String COOLDOWN_END = "HornCooldownEnd";
+    private static final String COOLDOWN_DURATION = "HornCooldownDuration";
+
+    public HornItem() { super(SoundHorn.itemProperties("horn").durability(192).enchantable(13).repairable(Items.COPPER_INGOT)); }
+
+    public static long cooldownRemaining(ItemStack horn, Level level) {
+        return Math.max(0, customData(horn).getLongOr(COOLDOWN_END, 0) - level.getGameTime());
+    }
+
+    public static float cooldownProgress(ItemStack horn, Level level, float partialTick) {
+        long remaining = cooldownRemaining(horn, level);
+        if (remaining == 0) return 0;
+        int duration = customData(horn).getIntOr(COOLDOWN_DURATION, 0);
+        if (duration <= 0) duration = HornEnchantments.cooldown(horn, HornRules.cooldown(HornParts.module(horn)));
+        return net.minecraft.util.Mth.clamp((remaining - partialTick) / Math.max(1, duration), 0, 1);
+    }
+
+    private static net.minecraft.nbt.CompoundTag customData(ItemStack stack) {
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+    }
+
+    static void startCooldown(ItemStack horn, Level level, int ticks) {
+        CustomData.update(DataComponents.CUSTOM_DATA, horn, data -> {
+            if (ticks > 0) {
+                data.putLong(COOLDOWN_END, level.getGameTime() + ticks);
+                data.putInt(COOLDOWN_DURATION, ticks);
+            } else {
+                data.remove(COOLDOWN_END);
+                data.remove(COOLDOWN_DURATION);
+            }
+        });
+    }
+
+    @Override
+    public Component getName(ItemStack stack) {
+        return HornParts.isSculk(stack)
+                ? Component.translatable("item.soundhorn.sculk_horn").withStyle(style -> style.withColor(0x54DFCC))
+                : super.getName(stack).copy().withStyle(ChatFormatting.GOLD);
+    }
+
+    @Override
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || player.isUsingItem()) {
+            return InteractionResult.FAIL;
+        }
+        if (player.isShiftKeyDown()) {
+            if (player instanceof ServerPlayer server) openMenu(server, server.getInventory().getSelectedSlot());
+            return InteractionResult.SUCCESS;
+        }
+        long remaining = cooldownRemaining(stack, level);
+        if (remaining > 0) {
+            if (level.isClientSide()) {
+                player.sendOverlayMessage(Component.translatable("message.soundhorn.cooling",
+                        String.format(java.util.Locale.ROOT, "%.1f", remaining / 20.0)));
+            }
+            return InteractionResult.FAIL;
+        }
+        player.startUsingItem(hand);
+        if (player.isUsingItem()) {
+            if (player instanceof ServerPlayer server) HornUse.start(server, stack);
+            else if (level.isClientSide() && player.isLocalPlayer()) HornClient.begin();
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    static void openMenu(ServerPlayer player, int selected) {
+        if (!player.isAlive() || player.isSpectator() || player.isUsingItem()
+                || player.containerMenu != player.inventoryMenu || player.getInventory().getSelectedSlot() != selected
+                || !player.getMainHandItem().is(SoundHorn.HORN.get())) return;
+        ItemStack horn = player.getMainHandItem();
+        boolean sculk = HornParts.isSculk(horn);
+        Component title = horn.has(DataComponents.CUSTOM_NAME) ? horn.getHoverName()
+                : Component.translatable(sculk ? "screen.soundhorn.sculk_title" : "screen.soundhorn.title");
+        HornPlatform.openMenu(player, title, new HornMenu.OpenData(selected, sculk));
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Player player = context.getPlayer();
+        if (player == null || context.getHand() != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        return use(context.getLevel(), player, context.getHand());
+    }
+
+    @Override public ItemUseAnimation getUseAnimation(ItemStack stack) { return ItemUseAnimation.TOOT_HORN; }
+    @Override public int getUseDuration(ItemStack stack, LivingEntity user) { return Integer.MAX_VALUE; }
+
+    @Override
+    public boolean releaseUsing(ItemStack stack, Level level, LivingEntity user, int remaining) {
+        if (user instanceof ServerPlayer player) HornUse.released(player, stack);
+        else if (level.isClientSide() && user instanceof Player player && player.isLocalPlayer()) HornClient.release(stack);
+        return true;
+    }
+
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> lines, TooltipFlag flag) {
+        if (HornParts.isSculk(stack)) {
+            lines.accept(Component.translatable("tooltip.soundhorn.sculk_volume").withStyle(ChatFormatting.AQUA));
+            if (HornParts.module(stack) == HornParts.Module.BASIC) {
+                lines.accept(Component.translatable("tooltip.soundhorn.sculk_wave").withStyle(ChatFormatting.GRAY));
+                lines.accept(Component.translatable("tooltip.soundhorn.sculk_sense").withStyle(ChatFormatting.GRAY));
+            }
+            lines.accept(Component.empty());
+        }
+        lines.accept(Component.translatable("tooltip.soundhorn.use").withStyle(ChatFormatting.GRAY));
+        lines.accept(Component.translatable("tooltip.soundhorn.menu").withStyle(ChatFormatting.GRAY));
+        for (int slot = 0; slot < 2; slot++) {
+            ItemStack part = HornParts.get(stack, slot);
+            if (!part.isEmpty()) lines.accept(Component.translatable(
+                    slot == HornParts.MODULE_SLOT ? "tooltip.soundhorn.module" : "tooltip.soundhorn.tape",
+                    part.getHoverName().copy().withStyle(ChatFormatting.WHITE))
+                    .withStyle(slot == HornParts.MODULE_SLOT ? ChatFormatting.AQUA : ChatFormatting.LIGHT_PURPLE));
+        }
+    }
+}

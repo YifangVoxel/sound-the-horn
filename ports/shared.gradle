@@ -1,0 +1,106 @@
+import groovy.json.JsonSlurper
+import java.util.zip.ZipFile
+
+apply from: 'modrinth.gradle'
+
+def target = hornTarget
+base.archivesName = 'sound-the-horn'
+java.toolchain.languageVersion = JavaLanguageVersion.of(target.java)
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = target.java
+}
+tasks.withType(Jar).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+def overlay = file("src/${target.id}")
+def originalSources = file('../src/main')
+def javaRoots = [new File(overlay, 'java')]
+if (target.java > 17) {
+    javaRoots += file("src/mc-${target.minecraft}/java")
+    if (target.java == 25) {
+        javaRoots += [file("src/${target.loader}-1.21.1/java"), file('src/mc-1.21.1/java')]
+    }
+    javaRoots += file('src/modern/java')
+    javaRoots += file('src/fabric-1.20.1/java')
+}
+javaRoots += new File(originalSources, 'java')
+
+sourceSets.main.java {
+    setSrcDirs(javaRoots)
+    exclude { entry ->
+        if (entry.directory) return false
+        if (target.java > 17 && entry.path == 'cn/yifang/soundhorn/mixin/EnchantmentHelperMixin.java') return true
+        if (target.loader == 'neoforge' && target.java == 21 && entry.path == 'cn/yifang/soundhorn/client/HornModel.java') return true
+        if (target.java == 25 && entry.path in [
+                'cn/yifang/soundhorn/client/mixin/ItemPropertiesAccessor.java',
+                'cn/yifang/soundhorn/client/mixin/ItemRendererMixin.java']) return true
+        def earlierRoots = javaRoots.takeWhile { !entry.file.toPath().startsWith(it.toPath()) }
+        earlierRoots.any { new File(it, entry.path).isFile() }
+    }
+}
+
+def targetResources = new File(overlay, 'resources')
+def loaderResources = file("src/${target.loader}/resources")
+sourceSets.main.resources.setSrcDirs([])
+tasks.named('processResources', ProcessResources) {
+    filteringCharset = 'UTF-8'
+    inputs.properties(hornMetadata)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    exclude('data/**/loot_modifiers/**')
+    from('../LICENSE.md')
+    from(targetResources)
+    from(loaderResources)
+    if (target.java > 17) from('src/modern/resources')
+    from(new File(originalSources, 'resources')) {
+        exclude('META-INF/**', 'pack.mcmeta', 'soundhorn.mixins.json')
+        if (target.java > 17) exclude('data/*/recipes/**', 'data/*/advancements/**')
+        if (target.java == 25) exclude('assets/soundhorn/models/item/horn.json', 'assets/soundhorn/models/item/horn_sculk.json',
+                'assets/soundhorn/lang/*.json')
+    }
+    filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) { expand(hornMetadata) }
+}
+if (target.java > 17) {
+    apply from: 'modern-resources.gradle'
+}
+
+def filename = "sound-the-horn-${version}.jar"
+def archiveTask = tasks.named(target.loader == 'fabric' && target.java < 25 ? 'remapJar' : 'jar')
+tasks.register('verifyModrinthJar') {
+    dependsOn(archiveTask, tasks.named('writeModrinthVersion'))
+    doLast {
+        File jar = archiveTask.get().archiveFile.get().asFile
+        if (jar.name != filename) throw new GradleException("Expected ${filename} but built ${jar.name}")
+        new ZipFile(jar).withCloseable { zip ->
+            def descriptor = target.loader == 'fabric' ? 'fabric.mod.json' : 'META-INF/neoforge.mods.toml'
+            def entry = zip.getEntry(descriptor)
+            if (entry == null) throw new GradleException("Missing ${descriptor} in ${jar.name}")
+            def contents = zip.getInputStream(entry).withCloseable { it.getText('UTF-8') }
+            if (target.loader == 'fabric') {
+                def metadata = new JsonSlurper().parseText(contents)
+                if (metadata.version != version.toString() || metadata.depends.minecraft != "=${target.minecraft}".toString()) {
+                    throw new GradleException("JAR version or Minecraft constraint differs from Modrinth metadata")
+                }
+            } else if (!contents.contains("version=\"${version}\"") || !contents.contains("versionRange=\"[${target.minecraft}]\"")) {
+                throw new GradleException("JAR version or Minecraft constraint differs from Modrinth metadata")
+            }
+            if (zip.getEntry('cn/yifang/soundhorn/SoundHorn.class') == null) {
+                throw new GradleException("Missing SoundHorn entry point")
+            }
+            def dataFolder = target.java == 17 ? 'advancements' : 'advancement'
+            if (zip.getEntry("data/soundhorn/${dataFolder}/root.json") == null) {
+                throw new GradleException("Missing the horn's root advancement")
+            }
+            if (zip.entries().any { it.name.startsWith('data/') && it.name.contains('/loot_modifiers/') }) {
+                throw new GradleException("Found legacy Forge loot modifiers in ${jar.name}")
+            }
+            if (target.java == 25 && zip.getEntry('assets/soundhorn/items/horn.json') == null) {
+                throw new GradleException("Missing the horn's item model definition")
+            }
+        }
+    }
+}
+tasks.named('check') { dependsOn(tasks.named('verifyModrinthJar')) }

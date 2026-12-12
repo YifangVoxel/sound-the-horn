@@ -1,0 +1,30 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.19.7' apply false
+    id 'net.fabricmc.fabric-loom' version '1.19.7' apply false
+}
+
+def selected = gradle.ext.hornTarget
+boolean remap = selected.java < 25
+apply plugin: remap ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    minecraft "com.mojang:minecraft:${selected.minecraft}"
+    if (remap) {
+        mappings loom.officialMojangMappings()
+        modImplementation "net.fabricmc:fabric-loader:${selected.loaderVersion}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${selected.api}"
+    } else {
+        implementation "net.fabricmc:fabric-loader:${selected.loaderVersion}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${selected.api}"
+    }
+}
+
+apply from: 'shared.gradle'
+loom {
+    runs.configureEach { runDir = "build/${selected.id}/run/${name}" }
+}

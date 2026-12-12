@@ -1,0 +1,41 @@
+package cn.yifang.soundhorn;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+
+import javax.annotation.Nullable;
+import java.util.List;
+import java.util.UUID;
+
+public final class RecordedTapeItem extends Item {
+    private static final String RECORDING = "Recording";
+
+    RecordedTapeItem() { super(new Properties()); }
+
+    @Nullable
+    public static UUID id(ItemStack stack) {
+        return stack.is(SoundHorn.RECORDED.get()) && stack.getTag() != null && stack.getTag().hasUUID(RECORDING)
+                ? stack.getTag().getUUID(RECORDING) : null;
+    }
+
+    static ItemStack create(UUID id) {
+        ItemStack stack = new ItemStack(SoundHorn.RECORDED.get());
+        stack.getOrCreateTag().putUUID(RECORDING, id);
+        return stack;
+    }
+
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return id(stack) != null || super.isFoil(stack);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+        lines.add(Component.translatable("tooltip.soundhorn.tape_type").withStyle(ChatFormatting.LIGHT_PURPLE));
+        lines.add(Component.translatable("tooltip.soundhorn.recorded_tape").withStyle(ChatFormatting.GRAY));
+    }
+}

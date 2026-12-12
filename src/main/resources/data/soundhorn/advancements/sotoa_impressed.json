@@ -1,0 +1,20 @@
+{
+  "parent": "soundhorn:noise_marine",
+  "display": {
+    "icon": {
+      "item": "minecraft:elytra"
+    },
+    "title": {
+      "translate": "advancements.soundhorn.sotoa_impressed.title"
+    },
+    "description": {
+      "translate": "advancements.soundhorn.sotoa_impressed.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

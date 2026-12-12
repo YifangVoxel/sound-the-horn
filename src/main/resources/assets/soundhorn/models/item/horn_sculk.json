@@ -1,0 +1,11 @@
+{
+  "parent": "soundhorn:item/horn_body",
+  "loader": "forge:obj",
+  "model": "soundhorn:models/item/horn_sculk_body.obj",
+  "automatic_culling": false,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "soundhorn:item/horn_sculk_model",
+    "skin": "soundhorn:item/horn_sculk_model"
+  }
+}

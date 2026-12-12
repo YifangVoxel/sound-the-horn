@@ -1,0 +1,35 @@
+{
+  "parent": "soundhorn:noise_marine",
+  "display": {
+    "icon": {
+      "item": "soundhorn:sample_114_tape"
+    },
+    "title": {
+      "translate": "advancements.soundhorn.you_found_my_playlist.title"
+    },
+    "description": {
+      "translate": "advancements.soundhorn.you_found_my_playlist.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "treasure_tape": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "soundhorn:no_such_tape",
+              "soundhorn:everyone_tape",
+              "soundhorn:sample_114_tape",
+              "soundhorn:lao_wu_tape",
+              "soundhorn:deep_dark_tape",
+              "soundhorn:classic_tape",
+              "soundhorn:big_dog_bark_tape"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

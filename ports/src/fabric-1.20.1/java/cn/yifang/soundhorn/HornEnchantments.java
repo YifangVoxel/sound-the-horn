@@ -1,0 +1,61 @@
+package cn.yifang.soundhorn;
+
+import net.minecraft.util.Mth;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentCategory;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+
+public final class HornEnchantments {
+    private static final EnchantmentCategory HORN = EnchantmentCategory.BREAKABLE;
+    private static final Enchantment NOISE_FLOOR = new HornEnchantment(Enchantment.Rarity.UNCOMMON,
+            new int[]{10, 17, 23}, new int[]{17, 23, 45});
+    private static final Enchantment QUICK_BEAT = new HornEnchantment(Enchantment.Rarity.RARE,
+            new int[]{1, 12, 23}, new int[]{21, 32, 43});
+
+    private HornEnchantments() {}
+
+    static void register() {
+        Registry.register(BuiltInRegistries.ENCHANTMENT, SoundHorn.id("noise_floor"), NOISE_FLOOR);
+        Registry.register(BuiltInRegistries.ENCHANTMENT, SoundHorn.id("quick_beat"), QUICK_BEAT);
+    }
+
+    public static boolean isHornEnchantment(Enchantment enchantment) {
+        return enchantment == NOISE_FLOOR || enchantment == QUICK_BEAT;
+    }
+
+    public static float output(ItemStack horn, float input) {
+        int level = EnchantmentHelper.getItemEnchantmentLevel(NOISE_FLOOR, horn);
+        float floor = switch (Math.min(3, level)) {
+            case 1 -> 0.15F;
+            case 2 -> 0.20F;
+            case 3 -> 0.25F;
+            default -> 0F;
+        };
+        return Math.max(input, floor);
+    }
+
+    static int cooldown(ItemStack horn, int ticks) {
+        int level = Math.min(3, EnchantmentHelper.getItemEnchantmentLevel(QUICK_BEAT, horn));
+        return Math.round(ticks * (100 - 15 * level) / 100F);
+    }
+
+    private static final class HornEnchantment extends Enchantment {
+        private final int[] minCosts;
+        private final int[] maxCosts;
+
+        HornEnchantment(Rarity rarity, int[] minCosts, int[] maxCosts) {
+            super(rarity, HORN, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
+            this.minCosts = minCosts;
+            this.maxCosts = maxCosts;
+        }
+
+        @Override public boolean canEnchant(ItemStack stack) { return stack.getItem() instanceof HornItem; }
+        @Override public int getMaxLevel() { return minCosts.length; }
+        @Override public int getMinCost(int level) { return minCosts[Mth.clamp(level, 1, getMaxLevel()) - 1]; }
+        @Override public int getMaxCost(int level) { return maxCosts[Mth.clamp(level, 1, getMaxLevel()) - 1]; }
+    }
+}

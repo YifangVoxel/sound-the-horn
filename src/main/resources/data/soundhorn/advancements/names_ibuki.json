@@ -1,0 +1,42 @@
+{
+  "parent": "soundhorn:root",
+  "display": {
+    "icon": {
+      "item": "soundhorn:horn"
+    },
+    "title": {
+      "translate": "advancements.soundhorn.names_ibuki.title"
+    },
+    "description": {
+      "translate": "advancements.soundhorn.names_ibuki.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "horn_kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:inverted",
+            "term": {
+              "condition": "minecraft:entity_properties",
+              "entity": "this",
+              "predicate": {
+                "type": "minecraft:player"
+              }
+            }
+          }
+        ],
+        "killing_blow": {
+          "tags": [
+            {
+              "id": "soundhorn:horn_wave",
+              "expected": true
+            }
+          ]
+        }
+      }
+    }
+  }
+}

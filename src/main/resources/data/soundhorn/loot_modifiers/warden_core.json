@@ -1,0 +1,10 @@
+{
+  "type": "soundhorn:treasure_tape",
+  "conditions": [
+    {
+      "condition": "forge:loot_table_id",
+      "loot_table_id": "minecraft:entities/warden"
+    }
+  ],
+  "item": "soundhorn:sculk_trim"
+}

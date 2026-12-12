@@ -1,0 +1,24 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+
+apply from: 'shared.gradle'
+
+neoForge {
+    version = hornTarget.loaderVersion
+    runs {
+        client {
+            client()
+            gameDirectory = layout.buildDirectory.dir('run/client').get().asFile
+        }
+        server {
+            server()
+            gameDirectory = layout.buildDirectory.dir('run/server').get().asFile
+            programArgument '--nogui'
+        }
+    }
+    mods {
+        soundhorn { sourceSet(sourceSets.main) }
+    }
+}

@@ -1,0 +1,35 @@
+{
+  "fabric-1.20.1": {
+    "loader": "fabric",
+    "minecraft": "1.20.1",
+    "java": 17,
+    "loaderVersion": "0.16.10",
+    "api": "0.92.13+1.20.1"
+  },
+  "neoforge-1.21.1": {
+    "loader": "neoforge",
+    "minecraft": "1.21.1",
+    "java": 21,
+    "loaderVersion": "21.1.268"
+  },
+  "fabric-1.21.1": {
+    "loader": "fabric",
+    "minecraft": "1.21.1",
+    "java": 21,
+    "loaderVersion": "0.18.4",
+    "api": "0.116.19+1.21.1"
+  },
+  "neoforge-26.1.2": {
+    "loader": "neoforge",
+    "minecraft": "26.1.2",
+    "java": 25,
+    "loaderVersion": "26.1.2.130"
+  },
+  "fabric-26.1.2": {
+    "loader": "fabric",
+    "minecraft": "26.1.2",
+    "java": 25,
+    "loaderVersion": "0.20.1",
+    "api": "0.155.4+26.1.2"
+  }
+}

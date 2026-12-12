@@ -1,0 +1,86 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+def target = hornTarget
+def original = file('../src/main/resources/data/soundhorn')
+def assets = file('../src/main/resources/assets/soundhorn')
+def output = layout.buildDirectory.dir('generated/modernResources')
+
+def convertIngredient
+convertIngredient = { value ->
+    if (value instanceof List) return value.collect(convertIngredient)
+    if (value.containsKey('item')) return value.item
+    if (value.containsKey('tag')) return "#${value.tag}".toString()
+    throw new GradleException("Unsupported recipe ingredient: ${value}")
+}
+
+def generate = tasks.register('generateModernResources') {
+    inputs.dir(original)
+    if (target.java == 25) inputs.dir(assets)
+    inputs.property('minecraft', target.minecraft)
+    outputs.dir(output)
+    doLast {
+        def parser = new JsonSlurper()
+        ['recipes': 'recipe', 'advancements': 'advancement'].each { before, after ->
+            def source = new File(original, before)
+            fileTree(source).matching { include '**/*.json' }.files.sort().each { resource ->
+                def json = parser.parse(resource)
+                if (before == 'recipes') {
+                    if (json.result?.item) json.result.id = json.result.remove('item')
+                    if (target.java == 25) {
+                        if (json.key) json.key = json.key.collectEntries { symbol, ingredient ->
+                            [(symbol): convertIngredient(ingredient)]
+                        }
+                        if (json.ingredients) json.ingredients = json.ingredients.collect(convertIngredient)
+                    }
+                } else {
+                    if (json.display?.icon?.item) json.display.icon.id = json.display.icon.remove('item')
+                    if (json.display?.icon?.nbt) {
+                        json.display.icon.components = ['minecraft:custom_data': json.display.icon.remove('nbt')]
+                    }
+                    if (target.java == 25 && json.display?.background) {
+                        // In 26.1, ResourceTexture adds the textures/ prefix and .png suffix.
+                        json.display.background = json.display.background.replaceFirst(/:textures\//, ':').replaceFirst(/\.png$/, '')
+                    }
+                    if (resource.name == 'root.json') {
+                        json.criteria.copper_horn = [trigger: 'minecraft:impossible']
+                    }
+                    json.criteria.values().each { criterion ->
+                        criterion.conditions?.items?.each { predicate ->
+                            if (predicate.enchantments) {
+                                predicate.predicates = ['minecraft:enchantments': predicate.remove('enchantments')]
+                            }
+                        }
+                    }
+                }
+                def relative = source.toPath().relativize(resource.toPath()).toString()
+                def converted = output.get().file("data/soundhorn/${after}/${relative}").asFile
+                converted.parentFile.mkdirs()
+                converted.setText(JsonOutput.prettyPrint(JsonOutput.toJson(json)) + '\n', 'UTF-8')
+            }
+        }
+        if (target.java == 25) {
+            def itemDefinitions = output.get().dir('assets/soundhorn/items').asFile
+            itemDefinitions.mkdirs()
+            fileTree(new File(assets, 'models/item')).matching { include '*.json' }.files.sort().each { resource ->
+                def item = resource.name - '.json'
+                if (item in ['horn_body', 'horn_sculk']) return
+                def model = item == 'horn' ? [type: 'soundhorn:horn']
+                        : [type: 'minecraft:model', model: "soundhorn:item/${item}".toString()]
+                new File(itemDefinitions, resource.name).setText(JsonOutput.toJson([model: model]) + '\n', 'UTF-8')
+            }
+            def lang = output.get().dir('assets/soundhorn/lang').asFile
+            lang.mkdirs()
+            fileTree(new File(assets, 'lang')).matching { include '*.json' }.files.sort().each { resource ->
+                def translations = parser.parse(resource)
+                if (translations.containsKey('key.categories.soundhorn')) {
+                    translations['key.category.soundhorn.controls'] = translations['key.categories.soundhorn']
+                }
+                new File(lang, resource.name).setText(JsonOutput.toJson(translations) + '\n', 'UTF-8')
+            }
+        }
+    }
+}
+tasks.named('processResources', ProcessResources) {
+    from(generate.map { it.outputs.files })
+}

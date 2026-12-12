@@ -1,0 +1,7 @@
+{
+  "parent": "soundhorn:item/horn_body",
+  "textures": {
+    "particle": "soundhorn:item/horn_sculk_model",
+    "skin": "soundhorn:item/horn_sculk_model"
+  }
+}

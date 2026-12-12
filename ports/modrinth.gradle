@@ -1,0 +1,49 @@
+import groovy.json.JsonOutput
+
+def original = new Properties()
+file('../gradle.properties').withReader('UTF-8') { original.load(it) }
+def target = gradle.ext.hornTarget
+def prettyLoader = target.loader == 'fabric' ? 'Fabric' : 'NeoForge'
+def versionBase = original.getProperty('mod_version')
+if (!(versionBase ==~ /[0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.-]+)?/)) {
+    throw new GradleException("Expected a SemVer mod_version without build metadata, got ${versionBase}")
+}
+group = original.getProperty('mod_group_id')
+version = "${versionBase}+${target.loader}.${target.minecraft}"
+
+layout.buildDirectory = file("build/${target.id}")
+ext.hornTarget = target
+ext.hornMetadata = [
+        version: version.toString(),
+        minecraft: target.minecraft,
+        java: target.java,
+        loaderVersion: target.loaderVersion,
+        api: target.api ?: '',
+        modId: original.getProperty('mod_id'),
+        modName: original.getProperty('mod_name'),
+        license: original.getProperty('mod_license'),
+        authors: original.getProperty('mod_authors'),
+        description: original.getProperty('mod_description')
+]
+
+def filename = "sound-the-horn-${version}.jar"
+def uploadMetadata = layout.buildDirectory.file('modrinth/version.json')
+tasks.register('writeModrinthVersion') {
+    inputs.properties(hornMetadata + [loader: target.loader])
+    outputs.file(uploadMetadata)
+    doLast {
+        def data = [
+                name: "Sound the Horn! ${versionBase} for ${prettyLoader} ${target.minecraft}",
+                version_number: version.toString(),
+                game_versions: [target.minecraft],
+                loaders: [target.loader],
+                dependencies: target.loader == 'fabric' ? [[project_id: 'P7dR8mSH', dependency_type: 'required']] : [],
+                file_parts: [filename],
+                primary_file: filename
+        ]
+        def output = uploadMetadata.get().asFile
+        output.parentFile.mkdirs()
+        output.setText(JsonOutput.prettyPrint(JsonOutput.toJson(data)) + '\n', 'UTF-8')
+    }
+}
+

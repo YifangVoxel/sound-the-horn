@@ -1,0 +1,52 @@
+{
+  "parent": "soundhorn:names_ibuki",
+  "display": {
+    "icon": {
+      "item": "minecraft:enchanted_book"
+    },
+    "title": {
+      "translate": "advancements.soundhorn.mystic_music_festival.title"
+    },
+    "description": {
+      "translate": "advancements.soundhorn.mystic_music_festival.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "enchanted_horn": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "soundhorn:horn"
+            ],
+            "enchantments": [
+              {
+                "levels": {
+                  "min": 1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "enchanting_table": {
+      "trigger": "minecraft:enchanted_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "soundhorn:horn"
+          ]
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "enchanted_horn",
+      "enchanting_table"
+    ]
+  ]
+}

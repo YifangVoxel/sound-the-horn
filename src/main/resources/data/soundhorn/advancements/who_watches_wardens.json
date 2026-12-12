@@ -1,0 +1,29 @@
+{
+  "parent": "soundhorn:noise_marine",
+  "display": {
+    "icon": {
+      "item": "soundhorn:sculk_trim"
+    },
+    "title": {
+      "translate": "advancements.soundhorn.who_watches_wardens.title"
+    },
+    "description": {
+      "translate": "advancements.soundhorn.who_watches_wardens.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "core": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "soundhorn:sculk_trim"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

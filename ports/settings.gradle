@@ -1,0 +1,25 @@
+pluginManagement {
+    repositories {
+        mavenCentral()
+        maven {
+            url = 'https://maven.fabricmc.net/'
+            content { includeGroupByRegex('net\\.fabricmc(\\..*)?') }
+        }
+        gradlePluginPortal()
+        maven {
+            url = 'https://maven.neoforged.net/releases'
+            content { includeGroupByRegex('net\\.neoforged(\\..*)?') }
+        }
+    }
+}
+
+def matrix = new groovy.json.JsonSlurper().parse(file('targets.json'))
+def targetId = providers.gradleProperty('target').getOrElse('fabric-1.20.1')
+def selected = matrix[targetId]
+if (selected == null) {
+    throw new GradleException("Unknown Sound the Horn! target ${targetId}. Choose one of ${matrix.keySet()}.")
+}
+gradle.ext.hornTarget = selected + [id: targetId]
+rootProject.name = "sound-the-horn-${targetId}"
+rootProject.buildFileName = providers.gradleProperty('metadataOnly').isPresent()
+        ? 'modrinth.gradle' : "${selected.loader}.gradle"

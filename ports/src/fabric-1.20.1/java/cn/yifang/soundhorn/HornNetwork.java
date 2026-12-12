@@ -1,0 +1,283 @@
+package cn.yifang.soundhorn;
+
+import cn.yifang.soundhorn.client.BlastAtmosphere;
+import cn.yifang.soundhorn.client.BlastRoarEffects;
+import cn.yifang.soundhorn.client.HornClient;
+import cn.yifang.soundhorn.client.HornManualScreen;
+import cn.yifang.soundhorn.client.HornReverb;
+import cn.yifang.soundhorn.client.RecordedTapePlayback;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+public final class HornNetwork {
+    private static final Map<ServerPlayer, ReleaseAudio> RELEASE_AUDIO = new HashMap<>();
+    private static final int RELEASE_AUDIO_TICKS = 100;
+
+    private static final Message<Begin> BEGIN = message("begin",
+            (b, msg) -> b.writeVarLong(msg.session()), b -> new Begin(b.readVarLong()));
+    private static final Message<Release> RELEASE = message("release", (b, msg) -> {
+        b.writeVarLong(msg.session());
+        b.writeVarInt(msg.intensity());
+    }, b -> new Release(b.readVarLong(), b.readVarInt()));
+    private static final Message<Cancel> CANCEL = message("cancel",
+            (b, msg) -> b.writeVarLong(msg.session()), b -> new Cancel(b.readVarLong()));
+    private static final Message<Record> RECORD = message("record", (b, msg) -> {
+        b.writeVarInt(msg.menu());
+        b.writeUUID(msg.id());
+    }, b -> new Record(b.readVarInt(), b.readUUID()));
+    private static final Message<OpenMenu> OPEN_MENU = message("open_menu",
+            (b, msg) -> b.writeVarInt(msg.selected()), b -> new OpenMenu(b.readVarInt()));
+    private static final Message<OpenManual> OPEN_MANUAL = message("open_manual", (b, msg) -> {
+        b.writeLong(msg.discovered());
+        b.writeBoolean(msg.recording() != null);
+        if (msg.recording() != null) b.writeUUID(msg.recording());
+    }, b -> new OpenManual(b.readLong(), b.readBoolean() ? b.readUUID() : null));
+    private static final Message<PlayRecording> PLAY_RECORDING = message("play_recording", (b, msg) -> {
+        b.writeUUID(msg.id());
+        b.writeEnum(msg.module());
+        b.writeFloat(msg.pitch());
+        b.writeVarInt(msg.playerId());
+        b.writeVarInt(msg.distance());
+    }, b -> new PlayRecording(b.readUUID(), b.readEnum(HornParts.Module.class), b.readFloat(), b.readVarInt(), b.readVarInt()));
+    private static final Message<PlayRelease> PLAY_RELEASE = message("play_release", (b, msg) -> {
+        b.writeEnum(msg.module());
+        b.writeEnum(msg.tape());
+        b.writeBoolean(msg.sculk());
+        b.writeFloat(msg.pitch());
+        b.writeVarInt(msg.playerId());
+        b.writeVarInt(msg.distance());
+        writePosition(b, msg.origin());
+    }, b -> new PlayRelease(b.readEnum(HornParts.Module.class), b.readEnum(HornParts.Tape.class), b.readBoolean(),
+            b.readFloat(), b.readVarInt(), b.readVarInt(), readPosition(b)));
+    private static final Message<MoveReleaseAudio> MOVE_RELEASE = message("move_release", (b, msg) -> {
+        b.writeVarInt(msg.playerId());
+        writePosition(b, msg.position());
+    }, b -> new MoveReleaseAudio(b.readVarInt(), readPosition(b)));
+    private static final Message<BlastVisual> BLAST_VISUAL = message("blast_visual", (b, msg) -> {
+        writePosition(b, msg.origin());
+        b.writeVector3f(msg.end().subtract(msg.origin()).toVector3f());
+        b.writeVector3f(msg.normal().toVector3f());
+        b.writeFloat(msg.power());
+        b.writeFloat(msg.craterRadius());
+    }, b -> {
+        Vec3 origin = readPosition(b);
+        return new BlastVisual(origin, origin.add(new Vec3(b.readVector3f())), new Vec3(b.readVector3f()),
+                b.readFloat(), b.readFloat());
+    });
+    private static final Message<BlastSky> BLAST_SKY = message("blast_sky", (b, msg) -> {
+        b.writeResourceLocation(msg.dimension().location());
+        b.writeBoolean(msg.active());
+    }, b -> new BlastSky(ResourceKey.create(Registries.DIMENSION, b.readResourceLocation()), b.readBoolean()));
+    private static final Message<InputPolicy> INPUT_POLICY = message("input_policy", (b, msg) -> {
+        b.writeBoolean(msg.allowed());
+        b.writeFloat(msg.cap());
+    }, b -> new InputPolicy(b.readBoolean(), b.readFloat()));
+
+    static void register() {
+        listen(BEGIN, (player, msg) -> HornUse.expectStart(player, msg.session()));
+        listen(RELEASE, (player, msg) -> HornUse.complete(player, msg.session(), msg.intensity()));
+        listen(CANCEL, (player, msg) -> HornUse.cancel(player, msg.session()));
+        listen(OPEN_MENU, (player, msg) -> HornItem.openMenu(player, msg.selected()));
+        listen(RECORD, (player, msg) -> {
+            if (canUseLocalTapes(player) && player.containerMenu instanceof HornMenu menu
+                    && menu.containerId == msg.menu() && menu.writeRecording(player, msg.id())) return;
+            player.displayClientMessage(Component.translatable("record.soundhorn.slot_changed"), true);
+        });
+    }
+
+    @Environment(EnvType.CLIENT)
+    public static void registerClient() {
+        listenClient(OPEN_MANUAL, msg -> HornManualScreen.open(msg.discovered(), msg.recording()));
+        listenClient(PLAY_RECORDING, msg ->
+                RecordedTapePlayback.play(msg.id(), msg.module(), msg.pitch(), msg.playerId(), msg.distance()));
+        listenClient(PLAY_RELEASE, msg ->
+                HornReverb.playRelease(msg.module(), msg.tape(), msg.sculk(), msg.pitch(), msg.playerId(),
+                        msg.distance(), msg.origin()));
+        listenClient(MOVE_RELEASE, msg -> HornReverb.moveReleaseSound(msg.playerId(), msg.position()));
+        listenClient(BLAST_VISUAL, msg ->
+                BlastRoarEffects.play(msg.origin(), msg.end(), msg.normal(), msg.power(), msg.craterRadius()));
+        listenClient(BLAST_SKY, msg -> BlastAtmosphere.update(msg.dimension(), msg.active()));
+        listenClient(INPUT_POLICY, msg -> HornClient.setInputPolicy(msg.allowed(), msg.cap()));
+    }
+
+    private HornNetwork() {}
+
+    private record Message<T>(ResourceLocation id, BiConsumer<FriendlyByteBuf, T> write, Function<FriendlyByteBuf, T> read) {
+        FriendlyByteBuf encode(T value) {
+            var buffer = PacketByteBufs.create();
+            write.accept(buffer, value);
+            return buffer;
+        }
+    }
+
+    private static <T> Message<T> message(String id, BiConsumer<FriendlyByteBuf, T> write,
+                                          Function<FriendlyByteBuf, T> read) {
+        return new Message<>(SoundHorn.id("v13/" + id), write, read);
+    }
+
+    private static <T> void listen(Message<T> message, BiConsumer<ServerPlayer, T> handler) {
+        ServerPlayNetworking.registerGlobalReceiver(message.id(), (server, player, connection, buffer, response) -> {
+            T value = message.read().apply(buffer);
+            if (buffer.isReadable()) return;
+            server.execute(() -> handler.accept(player, value));
+        });
+    }
+
+    @Environment(EnvType.CLIENT)
+    private static <T> void listenClient(Message<T> message, Consumer<T> handler) {
+        ClientPlayNetworking.registerGlobalReceiver(message.id(), (client, connection, buffer, response) -> {
+            T value = message.read().apply(buffer);
+            if (buffer.isReadable()) return;
+            client.execute(() -> handler.accept(value));
+        });
+    }
+
+    @Environment(EnvType.CLIENT)
+    private static <T> void send(Message<T> message, T value) {
+        if (ClientPlayNetworking.canSend(message.id())) {
+            ClientPlayNetworking.send(message.id(), message.encode(value));
+        }
+    }
+
+    private static <T> void send(ServerPlayer player, Message<T> message, T value) {
+        if (ServerPlayNetworking.canSend(player, message.id())) {
+            ServerPlayNetworking.send(player, message.id(), message.encode(value));
+        }
+    }
+
+    private static void writePosition(FriendlyByteBuf buffer, Vec3 position) {
+        buffer.writeDouble(position.x);
+        buffer.writeDouble(position.y);
+        buffer.writeDouble(position.z);
+    }
+
+    private static Vec3 readPosition(FriendlyByteBuf buffer) {
+        return new Vec3(buffer.readDouble(), buffer.readDouble(), buffer.readDouble());
+    }
+
+    public static void begin(long session) { send(BEGIN, new Begin(session)); }
+    /** -1 selects automatic charging. Otherwise the value is calibrated intensity in thousandths. */
+    public static void release(long session, int intensity) { send(RELEASE, new Release(session, intensity)); }
+    public static void cancel(long session) { send(CANCEL, new Cancel(session)); }
+    public static void record(int menu, UUID id) { send(RECORD, new Record(menu, id)); }
+    public static void openMenu(int selected) { send(OPEN_MENU, new OpenMenu(selected)); }
+
+    static void openManual(ServerPlayer player, long discovered, UUID recording) {
+        send(player, OPEN_MANUAL, new OpenManual(discovered, recording));
+    }
+
+    static void sendInputPolicy(ServerPlayer player) {
+        send(player, INPUT_POLICY, new InputPolicy(HornRules.ALLOW_MIC.get(), HornRules.microphoneOutput(1F)));
+    }
+
+    static boolean canUseLocalTapes(ServerPlayer player) {
+        var server = player.serverLevel().getServer();
+        return server.isSingleplayer() && !server.isPublished() && server.isSingleplayerOwner(player.getGameProfile());
+    }
+
+    static void playRecording(ServerPlayer player, UUID id, HornParts.Module module, float pitch, int distance) {
+        send(player, PLAY_RECORDING, new PlayRecording(id, module, pitch, player.getId(), distance));
+    }
+
+    static void playRelease(ServerPlayer player, HornParts.Module module, HornParts.Tape tape, boolean sculk,
+                            float pitch, int distance) {
+        var level = player.serverLevel();
+        var origin = player.getEyePosition();
+        var packet = new PlayRelease(module, tape, sculk, pitch, player.getId(), distance, origin);
+        double maximum = distance * HornMath.MAX_SOUND_DISTANCE_SCALE;
+        for (ServerPlayer listener : level.players()) {
+            if (listener.getEyePosition().distanceToSqr(origin) <= maximum * maximum) {
+                send(listener, PLAY_RELEASE, packet);
+                if (listener != player) {
+                    var follow = RELEASE_AUDIO.computeIfAbsent(player, ignored -> new ReleaseAudio(level, origin));
+                    follow.started = level.getServer().getTickCount();
+                    follow.listeners.add(listener);
+                }
+            }
+        }
+    }
+
+    // Clients outside the server's entity tracking distance still need the sound's position.
+    static void tickReleaseAudio(int tick) {
+        var entries = RELEASE_AUDIO.entrySet().iterator();
+        while (entries.hasNext()) {
+            var entry = entries.next();
+            var player = entry.getKey();
+            var follow = entry.getValue();
+            if (player.isRemoved() || player.serverLevel() != follow.level || tick - follow.started >= RELEASE_AUDIO_TICKS) {
+                entries.remove();
+                continue;
+            }
+            var position = player.getEyePosition();
+            if (position.distanceToSqr(follow.lastPosition) < 0.0004) continue;
+            follow.lastPosition = position;
+            var packet = new MoveReleaseAudio(player.getId(), position);
+            for (ServerPlayer listener : follow.listeners) {
+                if (!listener.isRemoved() && listener.serverLevel() == follow.level) {
+                    send(listener, MOVE_RELEASE, packet);
+                }
+            }
+        }
+    }
+
+    static void clearReleaseAudio() { RELEASE_AUDIO.clear(); }
+
+    static void blastVisual(ServerPlayer player, Vec3 origin, Vec3 end, Vec3 normal, float power, float craterRadius) {
+        var packet = new BlastVisual(origin, end, normal, power, craterRadius);
+        for (ServerPlayer viewer : player.serverLevel().players()) {
+            if (viewer == player || viewer.distanceToSqr(origin) <= 96 * 96 || viewer.distanceToSqr(end) <= 128 * 128) {
+                send(viewer, BLAST_VISUAL, packet);
+            }
+        }
+    }
+
+    static void blastSky(ServerPlayer player, boolean active) {
+        send(player, BLAST_SKY, new BlastSky(player.level().dimension(), active));
+    }
+
+    private record Begin(long session) {}
+    private record Release(long session, int intensity) {}
+    private record Cancel(long session) {}
+    private record MoveReleaseAudio(int playerId, Vec3 position) {}
+    private static final class ReleaseAudio {
+        final ServerLevel level;
+        final Set<ServerPlayer> listeners = new HashSet<>();
+        Vec3 lastPosition;
+        int started;
+
+        ReleaseAudio(ServerLevel level, Vec3 origin) {
+            this.level = level;
+            lastPosition = origin;
+        }
+    }
+    private record Record(int menu, UUID id) {}
+    private record PlayRecording(UUID id, HornParts.Module module, float pitch, int playerId, int distance) {}
+    private record PlayRelease(HornParts.Module module, HornParts.Tape tape, boolean sculk, float pitch,
+                               int playerId, int distance, Vec3 origin) {}
+    private record OpenMenu(int selected) {}
+    private record OpenManual(long discovered, UUID recording) {}
+    private record BlastVisual(Vec3 origin, Vec3 end, Vec3 normal, float power, float craterRadius) {}
+    private record BlastSky(ResourceKey<Level> dimension, boolean active) {}
+    private record InputPolicy(boolean allowed, float cap) {}
+}

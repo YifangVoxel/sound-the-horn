@@ -1,0 +1,20 @@
+{
+  "parent": "soundhorn:names_ibuki",
+  "display": {
+    "icon": {
+      "item": "soundhorn:reverse_wave"
+    },
+    "title": {
+      "translate": "advancements.soundhorn.noise_marine.title"
+    },
+    "description": {
+      "translate": "advancements.soundhorn.noise_marine.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

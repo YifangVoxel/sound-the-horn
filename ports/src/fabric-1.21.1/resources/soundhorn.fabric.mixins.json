@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "cn.yifang.soundhorn.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AnvilMenuMixin",
+    "GrindstoneMenuMixin",
+    "LivingEntityMixin",
+    "LootTableBuilderAccessor",
+    "RepairItemRecipeMixin",
+    "ResultSlotMixin",
+    "ServerPlayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

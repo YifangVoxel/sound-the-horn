@@ -1,0 +1,20 @@
+{
+  "parent": "soundhorn:noise_marine",
+  "display": {
+    "icon": {
+      "item": "soundhorn:blast_roar"
+    },
+    "title": {
+      "translate": "advancements.soundhorn.one_million_voices.title"
+    },
+    "description": {
+      "translate": "advancements.soundhorn.one_million_voices.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

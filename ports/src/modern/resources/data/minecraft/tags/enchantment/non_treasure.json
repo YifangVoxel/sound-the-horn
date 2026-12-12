@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "soundhorn:noise_floor",
+    "soundhorn:quick_beat"
+  ]
+}

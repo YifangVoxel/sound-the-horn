@@ -1,0 +1,26 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "cn.yifang.soundhorn.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "CameraMixin",
+    "ClientInputMixin",
+    "EntityOutlineColorMixin",
+    "FogRendererMixin",
+    "GuiGraphicsMixin",
+    "HumanoidModelMixin",
+    "ItemInHandRendererMixin",
+    "MinecraftOutlineMixin",
+    "PlayerFovMixin",
+    "PlayerMovementMixin",
+    "SoundEngineMixin",
+    "ItemModelsMixin",
+    "LevelRendererMixin",
+    "SkyRendererMixin",
+    "ClientInputAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

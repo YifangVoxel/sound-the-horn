@@ -1,0 +1,21 @@
+{
+  "parent": "soundhorn:noise_marine",
+  "display": {
+    "icon": {
+      "item": "soundhorn:recorded_tape",
+      "nbt": "{Recording:[I;0,0,0,0]}"
+    },
+    "title": {
+      "translate": "advancements.soundhorn.the_human_radio.title"
+    },
+    "description": {
+      "translate": "advancements.soundhorn.the_human_radio.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

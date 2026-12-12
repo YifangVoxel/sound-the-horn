@@ -1,0 +1,40 @@
+package cn.yifang.soundhorn;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.Level;
+
+import javax.annotation.Nullable;
+import java.util.List;
+
+final class HornModuleItem extends Item {
+    final HornParts.Module module;
+
+    HornModuleItem(HornParts.Module module) {
+        super(new Properties());
+        this.module = module;
+    }
+
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return module == HornParts.Module.BLAST_ROAR || super.isFoil(stack);
+    }
+
+    @Override
+    public Component getName(ItemStack stack) {
+        Component name = super.getName(stack);
+        return module == HornParts.Module.BLAST_ROAR ? name.copy().withStyle(ChatFormatting.YELLOW) : name;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+        lines.add(Component.translatable("tooltip.soundhorn.module_type").withStyle(ChatFormatting.AQUA));
+        lines.add(Component.translatable("screen.soundhorn." + module.key()).withStyle(ChatFormatting.WHITE));
+        for (String detail : Component.translatable("tooltip.soundhorn.balance." + module.key()).getString().split("\n")) {
+            lines.add(Component.literal(detail).withStyle(ChatFormatting.GRAY));
+        }
+    }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "soundhorn:chest_tapes",
+  "conditions": [
+    {
+      "condition": "minecraft:random_chance",
+      "chance": 0.12
+    }
+  ]
+}

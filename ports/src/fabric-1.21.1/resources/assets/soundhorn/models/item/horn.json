@@ -1,0 +1,15 @@
+{
+  "parent": "soundhorn:item/horn_body",
+  "textures": {
+    "particle": "soundhorn:item/horn_model",
+    "skin": "soundhorn:item/horn_model"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "soundhorn:sculk": 1
+      },
+      "model": "soundhorn:item/horn_sculk"
+    }
+  ]
+}

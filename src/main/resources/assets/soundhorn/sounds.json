@@ -1,0 +1,1160 @@
+{
+  "recording": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "basic.burst": {
+    "sounds": [
+      {
+        "name": "soundhorn:burst",
+        "type": "file",
+        "stream": false
+      }
+    ]
+  },
+  "basic.wolf": {
+    "sounds": [
+      {
+        "name": "soundhorn:wolf",
+        "type": "file",
+        "stream": false
+      }
+    ]
+  },
+  "basic.cow": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.cow.ambient",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "basic.sheep": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.sheep.ambient",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "basic.chicken": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.chicken.ambient",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "basic.pig": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.pig.ambient",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "basic.snap": {
+    "sounds": [
+      {
+        "name": "soundhorn:snap",
+        "type": "file",
+        "stream": false
+      }
+    ]
+  },
+  "basic.no_such": {
+    "sounds": [
+      {
+        "name": "soundhorn:no_such",
+        "type": "file",
+        "stream": false
+      }
+    ]
+  },
+  "basic.everyone": {
+    "sounds": [
+      {
+        "name": "soundhorn:everyone",
+        "type": "file",
+        "stream": false
+      }
+    ]
+  },
+  "basic.sample_114": {
+    "sounds": [
+      {
+        "name": "soundhorn:sample_114",
+        "type": "file",
+        "stream": false
+      }
+    ]
+  },
+  "basic.lao_wu": {
+    "sounds": [
+      {
+        "name": "soundhorn:lao_wu",
+        "type": "file",
+        "stream": false
+      }
+    ]
+  },
+  "basic.deep_dark": {
+    "sounds": [
+      {
+        "name": "soundhorn:deep_dark",
+        "type": "file",
+        "stream": false
+      }
+    ]
+  },
+  "basic.classic": {
+    "sounds": [
+      {
+        "name": "soundhorn:classic",
+        "type": "file",
+        "stream": false
+      }
+    ]
+  },
+  "whale.default": {
+    "sounds": [
+      {
+        "name": "minecraft:item.goat_horn.sound.0",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "whale.steel": {
+    "sounds": [
+      {
+        "type": "file",
+        "stream": true,
+        "name": "soundhorn:steel"
+      }
+    ]
+  },
+  "whale.villager": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "whale.burst": {
+    "sounds": [
+      {
+        "name": "soundhorn:burst",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "whale.wolf": {
+    "sounds": [
+      {
+        "name": "soundhorn:wolf",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "whale.cow": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.cow.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "whale.sheep": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.sheep.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "whale.chicken": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.chicken.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "whale.pig": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.pig.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "whale.snap": {
+    "sounds": [
+      {
+        "name": "soundhorn:snap",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "whale.no_such": {
+    "sounds": [
+      {
+        "name": "soundhorn:no_such",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "whale.everyone": {
+    "sounds": [
+      {
+        "name": "soundhorn:everyone",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "whale.sample_114": {
+    "sounds": [
+      {
+        "name": "soundhorn:sample_114",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "whale.lao_wu": {
+    "sounds": [
+      {
+        "name": "soundhorn:lao_wu",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "whale.deep_dark": {
+    "sounds": [
+      {
+        "name": "soundhorn:deep_dark",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "whale.classic": {
+    "sounds": [
+      {
+        "name": "soundhorn:classic",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "electric.default": {
+    "sounds": [
+      {
+        "name": "minecraft:item.goat_horn.sound.0",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "electric.steel": {
+    "sounds": [
+      {
+        "type": "file",
+        "stream": true,
+        "name": "soundhorn:steel"
+      }
+    ]
+  },
+  "electric.villager": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "electric.burst": {
+    "sounds": [
+      {
+        "name": "soundhorn:burst",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "electric.wolf": {
+    "sounds": [
+      {
+        "name": "soundhorn:wolf",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "electric.cow": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.cow.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "electric.sheep": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.sheep.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "electric.chicken": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.chicken.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "electric.pig": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.pig.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "electric.snap": {
+    "sounds": [
+      {
+        "name": "soundhorn:snap",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "electric.no_such": {
+    "sounds": [
+      {
+        "name": "soundhorn:no_such",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "electric.everyone": {
+    "sounds": [
+      {
+        "name": "soundhorn:everyone",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "electric.sample_114": {
+    "sounds": [
+      {
+        "name": "soundhorn:sample_114",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "electric.lao_wu": {
+    "sounds": [
+      {
+        "name": "soundhorn:lao_wu",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "electric.deep_dark": {
+    "sounds": [
+      {
+        "name": "soundhorn:deep_dark",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "electric.classic": {
+    "sounds": [
+      {
+        "name": "soundhorn:classic",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "bass.default": {
+    "sounds": [
+      {
+        "name": "minecraft:item.goat_horn.sound.0",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "bass.steel": {
+    "sounds": [
+      {
+        "type": "file",
+        "stream": true,
+        "name": "soundhorn:steel"
+      }
+    ]
+  },
+  "bass.villager": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "bass.burst": {
+    "sounds": [
+      {
+        "name": "soundhorn:burst",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "bass.wolf": {
+    "sounds": [
+      {
+        "name": "soundhorn:wolf",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "bass.cow": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.cow.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "bass.sheep": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.sheep.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "bass.chicken": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.chicken.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "bass.pig": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.pig.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "bass.snap": {
+    "sounds": [
+      {
+        "name": "soundhorn:snap",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "bass.no_such": {
+    "sounds": [
+      {
+        "name": "soundhorn:no_such",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "bass.everyone": {
+    "sounds": [
+      {
+        "name": "soundhorn:everyone",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "bass.sample_114": {
+    "sounds": [
+      {
+        "name": "soundhorn:sample_114",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "bass.lao_wu": {
+    "sounds": [
+      {
+        "name": "soundhorn:lao_wu",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "bass.deep_dark": {
+    "sounds": [
+      {
+        "name": "soundhorn:deep_dark",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "bass.classic": {
+    "sounds": [
+      {
+        "name": "soundhorn:classic",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "garden.default": {
+    "sounds": [
+      {
+        "name": "minecraft:item.goat_horn.sound.0",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "garden.steel": {
+    "sounds": [
+      {
+        "type": "file",
+        "stream": true,
+        "name": "soundhorn:steel"
+      }
+    ]
+  },
+  "garden.villager": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "garden.burst": {
+    "sounds": [
+      {
+        "name": "soundhorn:burst",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "garden.wolf": {
+    "sounds": [
+      {
+        "name": "soundhorn:wolf",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "garden.cow": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.cow.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "garden.sheep": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.sheep.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "garden.chicken": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.chicken.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "garden.pig": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.pig.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "garden.snap": {
+    "sounds": [
+      {
+        "name": "soundhorn:snap",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "garden.no_such": {
+    "sounds": [
+      {
+        "name": "soundhorn:no_such",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "garden.everyone": {
+    "sounds": [
+      {
+        "name": "soundhorn:everyone",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "garden.sample_114": {
+    "sounds": [
+      {
+        "name": "soundhorn:sample_114",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "garden.lao_wu": {
+    "sounds": [
+      {
+        "name": "soundhorn:lao_wu",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "garden.deep_dark": {
+    "sounds": [
+      {
+        "name": "soundhorn:deep_dark",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "garden.classic": {
+    "sounds": [
+      {
+        "name": "soundhorn:classic",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "reverse.default": {
+    "sounds": [
+      {
+        "name": "minecraft:item.goat_horn.sound.0",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "reverse.steel": {
+    "sounds": [
+      {
+        "type": "file",
+        "stream": true,
+        "name": "soundhorn:steel"
+      }
+    ]
+  },
+  "reverse.villager": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "reverse.burst": {
+    "sounds": [
+      {
+        "name": "soundhorn:burst",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "reverse.wolf": {
+    "sounds": [
+      {
+        "name": "soundhorn:wolf",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "reverse.cow": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.cow.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "reverse.sheep": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.sheep.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "reverse.chicken": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.chicken.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "reverse.pig": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.pig.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "reverse.snap": {
+    "sounds": [
+      {
+        "name": "soundhorn:snap",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "reverse.no_such": {
+    "sounds": [
+      {
+        "name": "soundhorn:no_such",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "reverse.everyone": {
+    "sounds": [
+      {
+        "name": "soundhorn:everyone",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "reverse.sample_114": {
+    "sounds": [
+      {
+        "name": "soundhorn:sample_114",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "reverse.lao_wu": {
+    "sounds": [
+      {
+        "name": "soundhorn:lao_wu",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "reverse.deep_dark": {
+    "sounds": [
+      {
+        "name": "soundhorn:deep_dark",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "reverse.classic": {
+    "sounds": [
+      {
+        "name": "soundhorn:classic",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "basic.default": {
+    "sounds": [
+      {
+        "type": "event",
+        "stream": false,
+        "name": "minecraft:item.goat_horn.sound.0"
+      }
+    ]
+  },
+  "basic.villager": {
+    "sounds": [
+      {
+        "type": "event",
+        "stream": false,
+        "name": "minecraft:entity.villager.ambient"
+      }
+    ]
+  },
+  "basic.steel": {
+    "sounds": [
+      {
+        "type": "file",
+        "stream": false,
+        "name": "soundhorn:steel"
+      }
+    ]
+  },
+  "blast_roar.default": {
+    "sounds": [
+      {
+        "name": "minecraft:item.goat_horn.sound.0",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "blast_roar.steel": {
+    "sounds": [
+      {
+        "type": "file",
+        "stream": true,
+        "name": "soundhorn:steel"
+      }
+    ]
+  },
+  "blast_roar.villager": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "blast_roar.burst": {
+    "sounds": [
+      {
+        "name": "soundhorn:burst",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "blast_roar.wolf": {
+    "sounds": [
+      {
+        "name": "soundhorn:wolf",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "blast_roar.cow": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.cow.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "blast_roar.sheep": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.sheep.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "blast_roar.chicken": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.chicken.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "blast_roar.pig": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.pig.ambient",
+        "type": "event",
+        "stream": true
+      }
+    ]
+  },
+  "blast_roar.snap": {
+    "sounds": [
+      {
+        "name": "soundhorn:snap",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "blast_roar.no_such": {
+    "sounds": [
+      {
+        "name": "soundhorn:no_such",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "blast_roar.everyone": {
+    "sounds": [
+      {
+        "name": "soundhorn:everyone",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "blast_roar.sample_114": {
+    "sounds": [
+      {
+        "name": "soundhorn:sample_114",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "blast_roar.lao_wu": {
+    "sounds": [
+      {
+        "name": "soundhorn:lao_wu",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "blast_roar.deep_dark": {
+    "sounds": [
+      {
+        "name": "soundhorn:deep_dark",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "blast_roar.classic": {
+    "sounds": [
+      {
+        "name": "soundhorn:classic",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "charge_big_dog_bark": {
+    "sounds": [
+      "soundhorn:charge_big_dog_bark"
+    ]
+  },
+  "charge_lao_wu": {
+    "sounds": [
+      "soundhorn:charge_lao_wu"
+    ]
+  },
+  "basic.big_dog_bark": {
+    "sounds": [
+      {
+        "name": "soundhorn:big_dog_bark",
+        "type": "file",
+        "stream": false
+      }
+    ]
+  },
+  "whale.big_dog_bark": {
+    "sounds": [
+      {
+        "name": "soundhorn:big_dog_bark",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "electric.big_dog_bark": {
+    "sounds": [
+      {
+        "name": "soundhorn:big_dog_bark",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "bass.big_dog_bark": {
+    "sounds": [
+      {
+        "name": "soundhorn:big_dog_bark",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "garden.big_dog_bark": {
+    "sounds": [
+      {
+        "name": "soundhorn:big_dog_bark",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "reverse.big_dog_bark": {
+    "sounds": [
+      {
+        "name": "soundhorn:big_dog_bark",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "blast_roar.big_dog_bark": {
+    "sounds": [
+      {
+        "name": "soundhorn:big_dog_bark",
+        "type": "file",
+        "stream": true
+      }
+    ]
+  },
+  "charge_sample_114": {
+    "sounds": [
+      "soundhorn:charge_sample_114"
+    ]
+  },
+  "basic.sculk_default": {
+    "subtitle": "subtitles.entity.warden.sonic_boom",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.sonic_boom",
+        "type": "event"
+      }
+    ]
+  },
+  "whale.sculk_default": {
+    "subtitle": "subtitles.entity.warden.sonic_boom",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.sonic_boom",
+        "type": "event"
+      }
+    ]
+  },
+  "electric.sculk_default": {
+    "subtitle": "subtitles.entity.warden.sonic_boom",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.sonic_boom",
+        "type": "event"
+      }
+    ]
+  },
+  "bass.sculk_default": {
+    "subtitle": "subtitles.entity.warden.sonic_boom",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.sonic_boom",
+        "type": "event"
+      }
+    ]
+  },
+  "garden.sculk_default": {
+    "subtitle": "subtitles.entity.warden.sonic_boom",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.sonic_boom",
+        "type": "event"
+      }
+    ]
+  },
+  "reverse.sculk_default": {
+    "subtitle": "subtitles.entity.warden.sonic_boom",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.sonic_boom",
+        "type": "event"
+      }
+    ]
+  },
+  "blast_roar.sculk_default": {
+    "subtitle": "subtitles.entity.warden.sonic_boom",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.sonic_boom",
+        "type": "event"
+      }
+    ]
+  }
+}

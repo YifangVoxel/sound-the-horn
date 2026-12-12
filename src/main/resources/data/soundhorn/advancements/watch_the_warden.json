@@ -1,0 +1,21 @@
+{
+  "parent": "soundhorn:who_watches_wardens",
+  "display": {
+    "icon": {
+      "item": "soundhorn:horn",
+      "nbt": "{SculkTrim:1b}"
+    },
+    "title": {
+      "translate": "advancements.soundhorn.watch_the_warden.title"
+    },
+    "description": {
+      "translate": "advancements.soundhorn.watch_the_warden.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

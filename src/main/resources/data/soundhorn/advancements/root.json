@@ -1,0 +1,27 @@
+{
+  "display": {
+    "icon": {
+      "item": "soundhorn:horn"
+    },
+    "title": {
+      "translate": "advancements.soundhorn.root.title"
+    },
+    "description": {
+      "translate": "advancements.soundhorn.root.description"
+    },
+    "frame": "task",
+    "background": "minecraft:textures/gui/advancements/backgrounds/adventure.png"
+  },
+  "criteria": {
+    "copper_horn": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "type": "soundhorn:copper_horn"
+          }
+        ]
+      }
+    }
+  }
+}

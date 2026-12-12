@@ -1,0 +1,249 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.soundhorn.first_person.draw": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.70,
+      "bones": {
+        "horn": {
+          "position": {
+            "0.0": [-15.8, -21.0, -4.0],
+            "0.09": {"post": [-13.4, -10.5, -5.4], "lerp_mode": "catmullrom"},
+            "0.18": {"post": [-11.2, -2.0, -7.3], "lerp_mode": "catmullrom"},
+            "0.27": {"post": [-10.1, 2.7, -8.6], "lerp_mode": "catmullrom"},
+            "0.34": {"post": [-9.8, 2.9, -8.6], "lerp_mode": "catmullrom"},
+            "0.43": {"post": [-10.3, -1.2, -7.7], "lerp_mode": "catmullrom"},
+            "0.52": {"post": [-11.3, -9.4, -5.4], "lerp_mode": "catmullrom"},
+            "0.61": {"post": [-10.9, -7.3, -5.2], "lerp_mode": "catmullrom"},
+            "0.70": [-11.0, -8.0, -5.0]
+          },
+          "rotation": {
+            "0.0": [-40.0, -38.0, -30.0],
+            "0.09": [-26.0, -26.0, 5.0],
+            "0.18": [-18.0, -4.0, 78.0],
+            "0.27": [-11.0, 14.0, 157.0],
+            "0.34": [-9.0, 20.0, 214.0],
+            "0.43": [-15.0, 4.0, 290.0],
+            "0.52": [-25.0, -20.0, 365.0],
+            "0.61": [-12.0, -8.0, 373.0],
+            "0.70": [-16.0, -12.0, 365.0]
+          }
+        }
+      }
+    },
+    "animation.soundhorn.first_person.idle": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.05,
+      "bones": {
+        "horn": {
+          "rotation": {
+            "0": [
+              -16.0,
+              -12.0,
+              5.0
+            ],
+            "0.05": [
+              -16.0,
+              -12.0,
+              5.0
+            ]
+          },
+          "position": {
+            "0": [
+              -11.0,
+              -8.0,
+              -5.0
+            ],
+            "0.05": [
+              -11.0,
+              -8.0,
+              -5.0
+            ]
+          }
+        }
+      }
+    },
+    "animation.soundhorn.first_person.raise": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.3,
+      "bones": {
+        "horn": {
+          "rotation": {
+            "0": [
+              -16.0,
+              -12.0,
+              5.0
+            ],
+            "0.3": [
+              -11.6563764,
+              0.8886226,
+              10.919649
+            ]
+          },
+          "position": {
+            "0": [
+              -11.0,
+              -8.0,
+              -5.0
+            ],
+            "0.3": [
+              -8.6,
+              -5.0,
+              -6.7
+            ]
+          }
+        }
+      }
+    },
+    "animation.soundhorn.first_person.charge": {
+      "loop": true,
+      "animation_length": 1.2,
+      "bones": {
+        "horn": {
+          "rotation": {
+            "0": {
+              "post": [
+                -11.6563764,
+                0.8886226,
+                10.919649
+              ],
+              "lerp_mode": "catmullrom"
+            },
+            "0.35": {
+              "post": [
+                -5.91,
+                0.89,
+                10.92
+              ],
+              "lerp_mode": "catmullrom"
+            },
+            "0.6": {
+              "post": [
+                -11.6563764,
+                0.8886226,
+                10.919649
+              ],
+              "lerp_mode": "catmullrom"
+            },
+            "0.9": {
+              "post": [
+                -5.91,
+                0.89,
+                10.92
+              ],
+              "lerp_mode": "catmullrom"
+            },
+            "1.2": {
+              "post": [
+                -11.6563764,
+                0.8886226,
+                10.919649
+              ],
+              "lerp_mode": "catmullrom"
+            }
+          },
+          "position": {
+            "0": {
+              "post": [
+                -8.6,
+                -5.0,
+                -6.7
+              ],
+              "lerp_mode": "catmullrom"
+            },
+            "0.6": {
+              "post": [
+                -8.6,
+                -5.0,
+                -6.7
+              ],
+              "lerp_mode": "catmullrom"
+            },
+            "1.2": {
+              "post": [
+                -8.6,
+                -5.0,
+                -6.7
+              ],
+              "lerp_mode": "catmullrom"
+            }
+          },
+          "scale": {
+            "0": {
+              "post": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "lerp_mode": "catmullrom"
+            },
+            "0.35": {
+              "post": [
+                1.09,
+                1.09,
+                0.965
+              ],
+              "lerp_mode": "catmullrom"
+            },
+            "0.6": {
+              "post": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "lerp_mode": "catmullrom"
+            },
+            "0.9": {
+              "post": [
+                1.09,
+                1.09,
+                0.965
+              ],
+              "lerp_mode": "catmullrom"
+            },
+            "1.2": {
+              "post": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "lerp_mode": "catmullrom"
+            }
+          }
+        }
+      }
+    },
+    "animation.soundhorn.first_person.release": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.35,
+      "bones": {
+        "horn": {
+          "rotation": {
+            "0": [
+              -11.6563764,
+              0.8886226,
+              10.919649
+            ],
+            "0.35": [
+              -16.0,
+              -12.0,
+              5.0
+            ]
+          },
+          "position": {
+            "0": [
+              -8.6,
+              -5.0,
+              -6.7
+            ],
+            "0.35": [
+              -11.0,
+              -8.0,
+              -5.0
+            ]
+          }
+        }
+      }
+    }
+  }
+}

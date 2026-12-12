@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "${modId}",
+  "version": "${version}",
+  "name": "${modName}",
+  "description": "${description}",
+  "authors": ["${authors}"],
+  "license": "${license}",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["cn.yifang.soundhorn.SoundHorn"],
+    "client": ["cn.yifang.soundhorn.client.SoundHornClient"]
+  },
+  "mixins": ["soundhorn.fabric.mixins.json", {"config": "soundhorn.fabric.client.mixins.json", "environment": "client"}],
+  "depends": {
+    "fabricloader": ">=${loaderVersion}",
+    "minecraft": "=${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": ">=${api}"
+  }
+}
+
