@@ -27,6 +27,11 @@ public final class HornEnchantments {
         return enchantment == NOISE_FLOOR || enchantment == QUICK_BEAT;
     }
 
+    public static float automaticOutput(ItemStack horn, int ticks) {
+        float minimum = output(horn, 0F);
+        return minimum + (1F - minimum) * HornMath.automaticVolume(ticks);
+    }
+
     public static float output(ItemStack horn, float input) {
         int level = EnchantmentHelper.getItemEnchantmentLevel(NOISE_FLOOR, horn);
         float floor = switch (Math.min(3, level)) {

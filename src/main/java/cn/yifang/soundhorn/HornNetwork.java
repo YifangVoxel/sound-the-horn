@@ -26,7 +26,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class HornNetwork {
-    private static final String VERSION = "13";
+    private static final String VERSION = "16";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             SoundHorn.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
     private static final Map<ServerPlayer, ReleaseAudio> RELEASE_AUDIO = new HashMap<>();
@@ -51,30 +51,17 @@ public final class HornNetwork {
             if (player != null) context.enqueueWork(() -> HornUse.cancel(player, msg.session()));
             context.setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        CHANNEL.registerMessage(2, Record.class, (msg, buffer) -> {
-            buffer.writeVarInt(msg.menu());
-            buffer.writeUUID(msg.id());
-        }, buffer -> new Record(buffer.readVarInt(), buffer.readUUID()), (msg, supplier) -> {
+        CHANNEL.registerMessage(2, TapePackets.Upload.class, TapePackets.Upload::write, TapePackets.Upload::read, (msg, supplier) -> {
             var context = supplier.get();
             ServerPlayer player = context.getSender();
-            if (player != null) context.enqueueWork(() -> {
-                if (canUseLocalTapes(player) && player.containerMenu instanceof HornMenu menu
-                        && menu.containerId == msg.menu() && menu.writeRecording(player, msg.id())) return;
-                player.displayClientMessage(Component.translatable("record.soundhorn.slot_changed"), true);
-            });
+            if (player != null) context.enqueueWork(() -> HornRecordings.receive(player, msg,
+                    id -> CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new TapeAck(id)),
+                    key -> player.displayClientMessage(Component.translatable(key), true)));
             context.setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        CHANNEL.registerMessage(3, PlayRecording.class, (msg, buffer) -> {
-            buffer.writeUUID(msg.id());
-            buffer.writeEnum(msg.module());
-            buffer.writeFloat(msg.pitch());
-            buffer.writeVarInt(msg.playerId());
-            buffer.writeVarInt(msg.distance());
-        }, buffer -> new PlayRecording(buffer.readUUID(), buffer.readEnum(HornParts.Module.class),
-                buffer.readFloat(), buffer.readVarInt(), buffer.readVarInt()), (msg, supplier) -> {
+        CHANNEL.registerMessage(3, TapePackets.Audio.class, TapePackets.Audio::write, TapePackets.Audio::read, (msg, supplier) -> {
             var context = supplier.get();
-            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                    RecordedTapePlayback.play(msg.id(), msg.module(), msg.pitch(), msg.playerId(), msg.distance())));
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> RecordedTapePlayback.receive(msg)));
             context.setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(4, Begin.class, (msg, buffer) -> buffer.writeVarLong(msg.session()),
@@ -161,27 +148,54 @@ public final class HornNetwork {
                             cn.yifang.soundhorn.client.HornManualScreen.open(msg.discovered(), msg.recording())));
                     context.setPacketHandled(true);
                 }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(11, TapePackets.Preview.class, TapePackets.Preview::write, TapePackets.Preview::read, (msg, supplier) -> {
+            var context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null) context.enqueueWork(() -> HornRecordings.preview(player, msg,
+                    audio -> CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), audio)));
+            context.setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(12, TapeAck.class, (msg, buffer) -> buffer.writeUUID(msg.id()),
+                buffer -> new TapeAck(buffer.readUUID()), (msg, supplier) -> {
+            var context = supplier.get();
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> RecordedTapePlayback.acknowledge(msg.id())));
+            context.setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(13, TapePolicy.class, (msg, buffer) -> {
+            buffer.writeBoolean(msg.allowed());
+            buffer.writeBoolean(msg.pvp());
+        }, buffer -> new TapePolicy(buffer.readBoolean(), buffer.readBoolean()), (msg, supplier) -> {
+            var context = supplier.get();
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+                RecordedTapePlayback.setAllowed(msg.allowed());
+                cn.yifang.soundhorn.client.SculkSense.setPlayerTargets(msg.pvp());
+            }));
+            context.setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    static void sendTapePolicy(ServerPlayer player) {
+        boolean pvp = HornRules.ALLOW_PVP.get() && player.serverLevel().getServer().isPvpAllowed();
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new TapePolicy(HornRules.allowRecordedTapes(), pvp));
     }
 
     public static void begin(long session) { CHANNEL.sendToServer(new Begin(session)); }
     /** -1 selects automatic charging. Otherwise the value is calibrated intensity in thousandths. */
     public static void release(long session, int intensity) { CHANNEL.sendToServer(new Release(session, intensity)); }
     public static void cancel(long session) { CHANNEL.sendToServer(new Cancel(session)); }
-    public static void record(int menu, UUID id) { CHANNEL.sendToServer(new Record(menu, id)); }
+    public static void record(int menu, UUID id, byte[] audio) {
+        TapePackets.upload(menu, id, audio, CHANNEL::sendToServer);
+    }
+    public static void previewTape(int request, UUID id) { CHANNEL.sendToServer(new TapePackets.Preview(request, id)); }
     public static void openMenu(int selected) { CHANNEL.sendToServer(new OpenMenu(selected)); }
 
     static void openManual(ServerPlayer player, long discovered, UUID recording) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new OpenManual(discovered, recording));
     }
 
-    static boolean canUseLocalTapes(ServerPlayer player) {
-        var server = player.serverLevel().getServer();
-        return server.isSingleplayer() && !server.isPublished() && server.isSingleplayerOwner(player.getGameProfile());
-    }
-
     static void playRecording(ServerPlayer player, UUID id, HornParts.Module module, float pitch, int distance) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-                new PlayRecording(id, module, pitch, player.getId(), distance));
+        HornRecordings.play(player, id, module, pitch, distance, player.serverLevel().players(),
+                (listener, audio) -> CHANNEL.send(PacketDistributor.PLAYER.with(() -> listener), audio));
     }
 
     static void playRelease(ServerPlayer player, HornParts.Module module, HornParts.Tape tape, boolean sculk,
@@ -225,7 +239,10 @@ public final class HornNetwork {
         }
     }
 
-    static void clearReleaseAudio() { RELEASE_AUDIO.clear(); }
+    static void clearReleaseAudio() {
+        RELEASE_AUDIO.clear();
+        HornRecordings.clear();
+    }
 
     static void blastVisual(ServerPlayer player, Vec3 origin, Vec3 end, Vec3 normal, float power, float craterRadius) {
         var packet = new BlastVisual(origin, end, normal, power, craterRadius);
@@ -255,8 +272,8 @@ public final class HornNetwork {
             lastPosition = origin;
         }
     }
-    private record Record(int menu, UUID id) {}
-    private record PlayRecording(UUID id, HornParts.Module module, float pitch, int playerId, int distance) {}
+    private record TapeAck(UUID id) {}
+    private record TapePolicy(boolean allowed, boolean pvp) {}
     private record PlayRelease(HornParts.Module module, HornParts.Tape tape, boolean sculk, float pitch,
                                int playerId, int distance, Vec3 origin) {}
     private record OpenMenu(int selected) {}

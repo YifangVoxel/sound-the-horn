@@ -4,6 +4,8 @@ import cn.yifang.soundhorn.HornMath;
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.slf4j.Logger;
+import cn.yifang.soundhorn.TapePackets;
+
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.DataLine;
@@ -19,9 +21,9 @@ import java.util.Properties;
 
 final class MicInput {
     private static final Logger LOG = LogUtils.getLogger();
-    static final AudioFormat FORMAT = new AudioFormat(48_000, 16, 1, true, false);
-    private static final int TAPE_SECONDS = 3;
-    static final int TAPE_BYTES = TAPE_SECONDS * (int) FORMAT.getFrameRate() * FORMAT.getFrameSize();
+    static final AudioFormat FORMAT = new AudioFormat(TapePackets.SAMPLE_RATE, 16, 1, true, false);
+    private static final int TAPE_SECONDS = TapePackets.SECONDS;
+    static final int TAPE_BYTES = TapePackets.AUDIO_BYTES;
     private static final DataLine.Info LINE = new DataLine.Info(TargetDataLine.class, FORMAT);
     private static final int CALIBRATION_VERSION = 2;
     private static final Path FILE = FMLPaths.CONFIGDIR.get().resolve("soundhorn-input.properties");

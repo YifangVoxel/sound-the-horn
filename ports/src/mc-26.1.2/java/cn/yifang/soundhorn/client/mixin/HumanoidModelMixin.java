@@ -13,7 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(HumanoidModel.class)
 abstract class HumanoidModelMixin {
-    @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
+    @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/HumanoidModel;setupAttackAnimation(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V"))
     private void soundhorn$pose(HumanoidRenderState state, CallbackInfo ci) {
         var level = Minecraft.getInstance().level;
         if (level != null && state instanceof AvatarRenderState avatar && level.getEntity(avatar.id) instanceof LivingEntity entity) {

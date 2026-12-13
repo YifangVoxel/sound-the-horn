@@ -45,6 +45,70 @@ import java.util.UUID;
 @GameTestHolder(SoundHorn.ID)
 @PrefixGameTestTemplate(false)
 public final class HornGameTests {
+    @GameTest(template = "empty", batch = "recorded_tapes", timeoutTicks = 80)
+    public static void multiplayerRecordedTapesPersistAndPlay(GameTestHelper helper) throws java.io.IOException {
+        ServerPlayer recorder = player(helper);
+        ServerPlayer listener = player(helper);
+        var horn = giveHorn(recorder);
+        HornParts.set(horn, HornParts.TAPE_SLOT, new ItemStack(SoundHorn.BLANK.get()));
+        var menu = new HornMenu(1, recorder.getInventory(), 0, true, false);
+        recorder.containerMenu = menu;
+        UUID id = UUID.randomUUID();
+        byte[] pcm = new byte[TapePackets.AUDIO_BYTES];
+        new java.util.Random(0).nextBytes(pcm);
+        var parts = new java.util.ArrayList<TapePackets.Upload>();
+        TapePackets.upload(menu.containerId, id, pcm, parts::add);
+        var acknowledgments = new java.util.ArrayList<UUID>();
+        var errors = new java.util.ArrayList<String>();
+        var path = helper.getLevel().getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                .resolve("soundhorn-recordings").resolve(id + ".pcm");
+
+        for (var part : parts) {
+            var buffer = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            try {
+                part.write(buffer);
+                helper.assertTrue(buffer.readableBytes() < 32_767, "Upload must fit a Fabric serverbound packet");
+                HornRecordings.receive(recorder, TapePackets.Upload.read(buffer), acknowledgments::add, errors::add);
+            } finally {
+                buffer.release();
+            }
+        }
+        try {
+            helper.assertTrue(acknowledgments.equals(java.util.List.of(id)) && errors.isEmpty(), "Upload should succeed once");
+            helper.assertTrue(id.equals(RecordedTapeItem.id(menu.getSlot(HornParts.TAPE_SLOT).getItem())),
+                    "Upload should convert the blank tape");
+            helper.assertTrue(java.util.Arrays.equals(pcm, java.nio.file.Files.readAllBytes(path)),
+                    "The server world should store the original PCM");
+            // Read after clearing connection state, as a reopened world does.
+            HornRecordings.clear();
+            var recipients = new java.util.ArrayList<ServerPlayer>();
+            HornRecordings.play(recorder, id, HornParts.Module.BASIC, 1F, 16, java.util.List.of(recorder, listener),
+                    (recipient, audio) -> {
+                        helper.assertTrue(java.util.Arrays.equals(pcm, audio.data()), "Listeners should receive the recorded PCM");
+                        recipients.add(recipient);
+                    });
+            helper.assertTrue(recipients.equals(java.util.List.of(recorder, listener)),
+                    "A nearby second player should hear the custom tape");
+
+            var legacyHorn = giveHorn(listener);
+            UUID legacy = UUID.randomUUID();
+            HornParts.set(legacyHorn, HornParts.TAPE_SLOT, RecordedTapeItem.create(legacy));
+            TapePackets.upload(TapePackets.Upload.IMPORT, legacy, pcm,
+                    part -> HornRecordings.receive(listener, part, acknowledgments::add, errors::add));
+            try {
+                helper.assertTrue(acknowledgments.equals(java.util.List.of(id, legacy)), "A held legacy tape should import");
+                HornRecordings.preview(listener, new TapePackets.Preview(1, legacy), audio ->
+                        helper.assertTrue(java.util.Arrays.equals(pcm, audio.data()), "Legacy audio should play after import"));
+            } finally {
+                java.nio.file.Files.deleteIfExists(path.resolveSibling(legacy + ".pcm"));
+            }
+        } finally {
+            java.nio.file.Files.deleteIfExists(path);
+            helper.getLevel().getServer().getPlayerList().remove(listener);
+        }
+        finish(helper, recorder);
+    }
+
     @GameTest(template = "empty", timeoutTicks = 30)
     public static void hornAdvancementsTrackInventoryKillsAndRecording(GameTestHelper helper) {
         floor(helper);
@@ -419,6 +483,35 @@ public final class HornGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "reverse_fall_protection", timeoutTicks = 170)
+    public static void reverseWaveReducesFallDamageUntilProtectionExpires(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper);
+        ItemStack horn = giveHorn(player);
+        HornParts.set(horn, HornParts.MODULE_SLOT, new ItemStack(SoundHorn.REVERSE.get()));
+        var fall = player.damageSources().fall();
+        var fire = player.damageSources().onFire();
+        helper.runAfterDelay(65, () -> begin(player, horn));
+        helper.runAfterDelay(70, () -> {
+            player.releaseUsingItem();
+            HornUse.complete(player, session(player), 500);
+            helper.assertTrue(ReverseFallProtection.damage(player, fire, 10F) == 10F, "Only fall damage is reduced");
+            player.setInvulnerable(false);
+            player.invulnerableTime = 0;
+            player.setHealth(20F);
+            boolean hurt = player.hurt(fall, 10F);
+            helper.assertTrue(hurt && Math.abs(player.getHealth() - 18F) < 0.001F,
+                    "Reverse Wave should reduce a 10-point fall to 2, got health " + player.getHealth());
+        });
+        helper.runAfterDelay(120, () -> helper.assertTrue(ReverseFallProtection.damage(player, fall, 10F) == 2F,
+                "Half power still protects after 2.5 seconds"));
+        helper.runAfterDelay(145, () -> {
+            helper.assertTrue(ReverseFallProtection.damage(player, fall, 10F) == 10F,
+                    "Half-power protection expires after 3.5 seconds");
+            finish(helper, player);
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 45)
     public static void reverseWaveLaunchesCurrentMount(GameTestHelper helper) {
         floor(helper);
@@ -519,6 +612,22 @@ public final class HornGameTests {
                 helper.setBlock(1, 2, 3, carrots.getStateForAge(carrots.getMaxAge()));
                 helper.setBlock(2, 2, 3, carrots.getStateForAge(2));
                 helper.setBlock(3, 2, 3, carrots.getStateForAge(carrots.getMaxAge()));
+                var wheat = (CropBlock) Blocks.WHEAT;
+                for (int z = 0; z < 4; z++) helper.setBlock(5, 1, z, Blocks.FARMLAND);
+                helper.setBlock(5, 2, 0, wheat.getStateForAge(wheat.getMaxAge()));
+                helper.setBlock(5, 2, 1, wheat.getStateForAge(0));
+                helper.setBlock(5, 2, 2, Blocks.MELON_STEM);
+                helper.setBlock(5, 2, 3, Blocks.ATTACHED_PUMPKIN_STEM.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,
+                                net.minecraft.core.Direction.SOUTH));
+                helper.setBlock(5, 2, 4, Blocks.PUMPKIN);
+                helper.setBlock(5, 2, 5, Blocks.MELON);
+                var wartAge = net.minecraft.world.level.block.NetherWartBlock.AGE;
+                helper.setBlock(0, 1, 0, Blocks.SOUL_SAND);
+                helper.setBlock(1, 1, 0, Blocks.SOUL_SAND);
+                helper.setBlock(0, 2, 0, Blocks.NETHER_WART.defaultBlockState().setValue(wartAge, 2));
+                helper.setBlock(1, 2, 0, Blocks.NETHER_WART.defaultBlockState().setValue(wartAge,
+                        net.minecraft.world.level.block.NetherWartBlock.MAX_AGE));
                 BlockPos mature = helper.absolutePos(new BlockPos(1, 2, 3));
                 var matureState = helper.getLevel().getBlockState(mature);
                 helper.assertTrue(matureState.is(Blocks.CARROTS) && carrots.isMaxAge(matureState),
@@ -533,8 +642,19 @@ public final class HornGameTests {
                         "Full Distortion should leave visible and blocked pigs at 6 and 10 HP, got "
                                 + visible.getHealth() + " and " + behindWall.getHealth());
                 helper.assertBlockPresent(Blocks.AIR, 1, 2, 3);
-                helper.assertTrue(helper.getBlockState(new BlockPos(2, 2, 3)).equals(carrots.getStateForAge(2)),
-                        "Unripe carrots should be untouched");
+                helper.assertBlockPresent(Blocks.CARROTS, 2, 2, 3);
+                helper.assertBlockPresent(Blocks.AIR, 5, 2, 0);
+                helper.assertBlockPresent(Blocks.WHEAT, 5, 2, 1);
+                helper.assertBlockPresent(Blocks.NETHER_WART, 0, 2, 0);
+                helper.assertBlockPresent(Blocks.AIR, 1, 2, 0);
+                helper.assertBlockPresent(Blocks.MELON_STEM, 5, 2, 2);
+                helper.assertBlockPresent(Blocks.PUMPKIN_STEM, 5, 2, 3);
+                helper.assertBlockPresent(Blocks.AIR, 5, 2, 4);
+                helper.assertBlockPresent(Blocks.AIR, 5, 2, 5);
+                helper.assertItemEntityPresent(Items.WHEAT, new BlockPos(5, 2, 0), 1);
+                helper.assertItemEntityPresent(Items.NETHER_WART, new BlockPos(1, 2, 0), 1);
+                helper.assertItemEntityPresent(Items.PUMPKIN, new BlockPos(5, 2, 4), 1);
+                helper.assertItemEntityPresent(Items.MELON_SLICE, new BlockPos(5, 2, 5), 1);
                 var protectedState = helper.getLevel().getBlockState(protectedPlant);
                 helper.assertTrue(protectedState.is(Blocks.CARROTS) && carrots.isMaxAge(protectedState),
                         "Protection event should prevent harvesting");
@@ -552,6 +672,8 @@ public final class HornGameTests {
                 helper.assertBlockPresent(Blocks.AIR, 3, 3, 1);
                 helper.assertItemEntityPresent(Items.CARROT, new BlockPos(1, 2, 3), 1);
                 helper.assertItemEntityPresent(Items.DANDELION, new BlockPos(4, 2, 3), 1);
+                helper.assertItemEntityPresent(Items.OAK_LEAVES, new BlockPos(4, 3, 1), 1);
+                helper.assertItemEntityPresent(Items.CHERRY_LEAVES, new BlockPos(4, 5, 1), 1);
                 helper.assertItemEntityPresent(Items.CACTUS, new BlockPos(1, 3, 1), 1);
                 helper.assertItemEntityPresent(Items.SUGAR_CANE, new BlockPos(0, 2, 2), 1);
                 helper.assertItemEntityPresent(Items.GRASS, new BlockPos(3, 2, 1), 1);
@@ -712,6 +834,11 @@ public final class HornGameTests {
                         && HornEnchantments.output(enchanted, 0.8F) == 0.8F
                         && HornEnchantments.cooldown(enchanted, 70) == 39,
                 "Level III sets a 25% floor and a 39-tick basic cooldown");
+        helper.assertTrue(HornEnchantments.automaticOutput(enchanted, 0) == 0.25F
+                        && HornEnchantments.automaticOutput(enchanted, 1) > 0.25F
+                        && HornEnchantments.automaticOutput(enchanted, 35) == 0.625F
+                        && HornEnchantments.automaticOutput(enchanted, 70) == 1F,
+                "Automatic charging must rise from the Noise Floor immediately and reach full at 70 ticks");
         HornParts.set(enchanted, HornParts.MODULE_SLOT, new ItemStack(SoundHorn.REVERSE.get()));
         player.setHealth(10);
         begin(player, enchanted);

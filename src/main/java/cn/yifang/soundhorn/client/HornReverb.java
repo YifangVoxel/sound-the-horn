@@ -2,6 +2,7 @@ package cn.yifang.soundhorn.client;
 
 import cn.yifang.soundhorn.SoundHorn;
 import cn.yifang.soundhorn.HornParts;
+import cn.yifang.soundhorn.HornMath;
 import cn.yifang.soundhorn.HornSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -98,6 +99,7 @@ public final class HornReverb {
     static boolean previewing() { return preview != null && preview.active(System.nanoTime()); }
 
     static boolean stopPreview() {
+        ClientTapeTransfer.cancelPreview();
         boolean wasActive = previewing();
         if (preview != null) {
             Minecraft.getInstance().getSoundManager().stop(preview.sound());
@@ -168,7 +170,7 @@ public final class HornReverb {
             return resolved;
         }
         @Override public float getVolume() {
-            return original.getVolume() * gain * (module == Module.BLAST_ROAR ? 1.25F : 1F);
+            return original.getVolume() * gain * HornMath.modulePlaybackGain(module);
         }
         @Override public float getPitch() { return original.getPitch(); }
         @Override public double getX() { return original.getX(); }

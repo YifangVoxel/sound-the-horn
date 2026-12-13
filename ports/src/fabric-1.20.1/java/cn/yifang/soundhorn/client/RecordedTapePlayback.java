@@ -1,8 +1,11 @@
 package cn.yifang.soundhorn.client;
 
 import cn.yifang.soundhorn.HornParts;
+import cn.yifang.soundhorn.HornMath;
+import cn.yifang.soundhorn.TapePackets;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
 import cn.yifang.soundhorn.HornSounds;
-import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.Sound;
@@ -11,7 +14,6 @@ import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.client.sounds.SoundBufferLibrary;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
-import javax.annotation.Nullable;
 import net.fabricmc.loader.api.FabricLoader;
 
 import javax.sound.sampled.AudioFormat;
@@ -29,11 +31,6 @@ public final class RecordedTapePlayback {
 
     private static Path file(UUID id) { return DIRECTORY.resolve(id + ".pcm"); }
 
-    static boolean available() {
-        var server = Minecraft.getInstance().getSingleplayerServer();
-        return server != null && !server.isPublished();
-    }
-
     static void save(UUID id, byte[] data) throws IOException {
         if (data.length != MicInput.TAPE_BYTES) throw new IOException("Invalid recording length");
         Files.createDirectories(DIRECTORY);
@@ -42,43 +39,56 @@ public final class RecordedTapePlayback {
 
     static boolean exists(UUID id) {
         try {
-            return Files.size(file(id)) == MicInput.TAPE_BYTES;
+            return Files.size(file(id)) == TapePackets.AUDIO_BYTES;
         } catch (IOException error) {
             return false;
         }
     }
 
-    static boolean preview(UUID id, HornParts.Module module) {
-        return play(id, module, 1F, null, 16);
+    static byte[] readLocal(UUID id) {
+        try (var input = Files.newInputStream(file(id))) {
+            byte[] audio = input.readNBytes(TapePackets.AUDIO_BYTES + 1);
+            return audio.length == TapePackets.AUDIO_BYTES ? audio : null;
+        } catch (IOException error) {
+            return null;
+        }
     }
 
-    public static void play(UUID id, HornParts.Module module, float pitch, int playerId, int distance) {
-        var level = Minecraft.getInstance().level;
-        if (level != null && level.getEntity(playerId) instanceof Player player) play(id, module, pitch, player, distance);
-    }
+    public static void setAllowed(boolean allowed) { ClientTapeTransfer.setAllowed(allowed); }
 
-    private static boolean play(UUID id, HornParts.Module module, float pitch, @Nullable Player player, int distance) {
-        if (!available() || !exists(id)) return false;
-        Minecraft.getInstance().getSoundManager().play(new TapeSound(id, module, pitch, player, distance));
-        return true;
+    public static void acknowledge(UUID id) { ClientTapeTransfer.acknowledge(id); }
+
+    public static void receive(TapePackets.Audio packet) {
+        var minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || minecraft.player == null) return;
+        boolean preview = packet.request() != TapePackets.Audio.RELEASE;
+        if (preview && !ClientTapeTransfer.acceptPreview(packet.request())) return;
+        if (packet.data().length != TapePackets.AUDIO_BYTES) {
+            if (preview) minecraft.gui.setOverlayMessage(Component.translatable("record.soundhorn.missing"), false);
+            return;
+        }
+        minecraft.getSoundManager().play(new TapeSound(packet, preview, minecraft.player.getId() == packet.playerId()));
     }
 
     private static final class TapeSound extends AbstractTickableSoundInstance implements HornSoundStream {
-        private final UUID id;
+        private final byte[] audio;
+        private final int playerId;
+        private final net.minecraft.client.multiplayer.ClientLevel level;
+        private Vec3 lastPosition;
         private final HornParts.Module module;
         private final int distance;
-        @Nullable private final Player player;
-
-        TapeSound(UUID id, HornParts.Module module, float pitch, @Nullable Player player, int distance) {
-            super(HornSounds.RECORDING.get(), player == null ? SoundSource.MASTER : SoundSource.PLAYERS,
+        TapeSound(TapePackets.Audio packet, boolean preview, boolean self) {
+            super(HornSounds.RECORDING.get(), preview ? SoundSource.MASTER : SoundSource.PLAYERS,
                     SoundInstance.createUnseededRandom());
-            this.id = id;
-            this.module = module;
-            this.distance = distance;
-            this.player = player;
-            this.pitch = pitch;
-            volume = 0.65F * MicInput.playbackVolume * (module == HornParts.Module.BLAST_ROAR ? 1.25F : 1F);
-            relative = player == null || player == Minecraft.getInstance().player;
+            this.audio = packet.data();
+            this.module = packet.module();
+            this.distance = packet.distance();
+            this.playerId = packet.playerId();
+            this.level = Minecraft.getInstance().level;
+            this.lastPosition = packet.origin();
+            this.pitch = packet.pitch();
+            volume = 0.65F * MicInput.playbackVolume * HornMath.modulePlaybackGain(module);
+            relative = preview || self;
             attenuation = relative ? Attenuation.NONE : Attenuation.LINEAR;
             tick();
         }
@@ -90,30 +100,21 @@ public final class RecordedTapePlayback {
         }
 
         @Override public void tick() {
-            if (relative || player == null) return;
-            if (player.isRemoved()) {
+            if (Minecraft.getInstance().level != level) {
                 stop();
                 return;
             }
-            x = player.getX();
-            y = player.getEyeY();
-            z = player.getZ();
+            if (relative) return;
+            if (level.getEntity(playerId) instanceof Player player) lastPosition = player.getEyePosition();
+            x = lastPosition.x;
+            y = lastPosition.y;
+            z = lastPosition.z;
         }
 
         @Override
         public CompletableFuture<AudioStream> getStream(SoundBufferLibrary library, Sound sound, boolean loop) {
-            return CompletableFuture.supplyAsync(() -> {
-                byte[] audio = new byte[0];
-                Path path = file(id);
-                try (var input = Files.newInputStream(path)) {
-                    byte[] bytes = input.readNBytes(MicInput.TAPE_BYTES + 1);
-                    if (bytes.length == MicInput.TAPE_BYTES) audio = bytes;
-                } catch (IOException error) {
-                    LogUtils.getLogger().debug("Could not read horn tape", error);
-                }
-                AudioStream stream = new PcmStream(audio);
-                return audio.length == 0 ? stream : HornReverb.process(stream, module);
-            }, net.minecraft.Util.backgroundExecutor());
+            return CompletableFuture.supplyAsync(() -> HornReverb.process(new PcmStream(audio), module),
+                    net.minecraft.Util.backgroundExecutor());
         }
     }
 

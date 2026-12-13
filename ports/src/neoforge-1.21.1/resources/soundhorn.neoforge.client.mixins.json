@@ -4,6 +4,7 @@
   "package": "cn.yifang.soundhorn.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "AdvancementTabMixin",
     "CameraMixin",
     "ClientInputMixin",
     "EntityOutlineColorMixin",

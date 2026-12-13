@@ -71,7 +71,7 @@
 
 ## 录音功能与数据
 
-模组在使用麦克风出力或录音功能时会访问本机麦克风。录音与录音磁带播放仅限未向局域网开放的本机单人世界。录音保存在游戏实例的 `soundhorn-recordings` 目录中。使用麦克风模式联机吹奏时，客户端向所连接的 Minecraft 服务器发送根据麦克风音量计算的出力数值，用于玩法结算。原始录音留在本机，模组不会向权利人服务器上传录音或发送使用统计。
+模组在使用麦克风出力或录音功能时会访问本机麦克风。自 2.6.0 起，自制磁带的音频保存在当前世界存档的 `soundhorn-recordings` 目录。联机录制时，客户端将该段音频发送给所连接的 Minecraft 服务器，局域网联机由房主的游戏保存。吹响装有录音磁带的喇叭时，服务器向听觉范围内的玩家发送该段音频。使用旧版自制磁带时，如果原始录音仍在本机，客户端也可将该段音频导入当前世界。玩家使用麦克风音量控制喇叭出力时，客户端发送用于玩法结算的音量数值。模组不会向权利人服务器发送录音或使用统计。
 
 服务器运营者与玩家应确认对录制、复制或分享的音频拥有相应权利或其他合法依据，并在法律要求时取得相关人员的同意。用户自行录制的音频按该音频本身适用的权利处理。
 
@@ -235,7 +235,7 @@ You may decompile, deobfuscate, and read the official release package locally fo
 
 ### Recording features and data
 
-The mod accesses your device’s microphone when you use microphone-based horn controls or record a tape. Tape recording and playback are available only in a local single-player world that is closed to LAN play. Recordings are stored in the game instance’s `soundhorn-recordings` directory. When you use microphone mode to play the horn in multiplayer, the client sends a numeric strength value calculated from microphone volume to the connected Minecraft server to determine the gameplay effect. The original recordings stay on your device. The mod does not upload recordings or send usage statistics to the rights holder’s servers.
+The mod accesses your device’s microphone when you use microphone-based horn controls or record a tape. Starting with version 2.6.0, custom tape audio is stored in the world save’s `soundhorn-recordings` directory. When you record a tape in multiplayer, your client sends that clip to the connected Minecraft server. In a LAN game, the host’s game saves the clip. When you blow a horn fitted with a recorded tape, the server sends the clip to players within hearing range. When you use an older custom tape, the client can import its original audio into the current world if the file is still on your device. Microphone-based charging sends a volume-derived value to determine horn strength. The mod does not send recordings or usage statistics to the rights holder’s servers.
 
 Server operators and players should make sure they have the rights or another lawful basis to record, copy, or share audio and obtain consent where the law requires it. Audio you record remains subject to the rights that apply to that audio.
 

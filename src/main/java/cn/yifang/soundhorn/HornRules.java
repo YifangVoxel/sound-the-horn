@@ -17,6 +17,18 @@ final class HornRules {
     static final ForgeConfigSpec.BooleanValue ALLOW_MIC = BUILDER
             .comment("Allow the microphone to control output. False uses only server-measured charge time.")
             .define("allowMicrophone", true);
+    private static final ForgeConfigSpec.BooleanValue ALLOW_RECORDED_TAPES = BUILDER
+            .comment("Allow recording and playback of custom tapes in this world.")
+            .define("allowRecordedTapes", true);
+    private static final ForgeConfigSpec.IntValue RECORDING_INTERVAL = BUILDER
+            .defineInRange("recordingUploadIntervalSeconds", 3, 1, 60);
+    private static final ForgeConfigSpec.IntValue MAX_RECORDINGS = BUILDER
+            .defineInRange("maxWorldRecordings", 1024, 1, 10000);
+
+    static boolean allowRecordedTapes() { return ALLOW_RECORDED_TAPES.get(); }
+    static int recordingUploadInterval() { return RECORDING_INTERVAL.get(); }
+    static int maxWorldRecordings() { return MAX_RECORDINGS.get(); }
+
     private static final ForgeConfigSpec.DoubleValue MIC_CAP = BUILDER
             .comment("Maximum effective microphone output (0 to 1). Keyboard output is independent.")
             .defineInRange("maxMicrophoneOutput", 1.0, 0.0, 1.0);

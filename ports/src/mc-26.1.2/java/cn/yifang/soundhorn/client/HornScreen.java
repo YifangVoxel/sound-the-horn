@@ -102,8 +102,10 @@ final class HornScreen extends AbstractContainerScreen<HornMenu> {
             var module = HornParts.module(stack);
             UUID id = RecordedTapeItem.id(menu.getSlot(HornParts.TAPE_SLOT).getItem());
             if (id != null) {
-                if (!RecordedTapePlayback.preview(id, module)) recordingStatus = RecordedTapePlayback.available()
-                        ? "record.soundhorn.missing" : "record.soundhorn.singleplayer";
+                if (ClientTapeTransfer.allowed()) {
+                    recordingStatus = null;
+                    ClientTapeTransfer.preview(id);
+                } else recordingStatus = "record.soundhorn.disabled";
                 return;
             }
             var sound = HornSounds.release(module, HornParts.tape(stack), menu.isSculk());
@@ -127,7 +129,7 @@ final class HornScreen extends AbstractContainerScreen<HornMenu> {
     }
 
     private boolean canRecord() {
-        return RecordedTapePlayback.available() && menu.getSlot(HornParts.TAPE_SLOT).getItem().is(SoundHorn.BLANK.get());
+        return ClientTapeTransfer.allowed() && menu.getSlot(HornParts.TAPE_SLOT).getItem().is(SoundHorn.BLANK.get());
     }
 
     @Override protected void containerTick() {
@@ -136,9 +138,9 @@ final class HornScreen extends AbstractContainerScreen<HornMenu> {
                 ? "screen.soundhorn.stop_preview" : "screen.soundhorn.preview"));
         if (awaitingTapeSince != 0) {
             if (!canRecord()) awaitingTapeSince = 0;
-            else if (System.nanoTime() - awaitingTapeSince > 3_000_000_000L) {
+            else if (System.nanoTime() - awaitingTapeSince > 10_000_000_000L) {
                 awaitingTapeSince = 0;
-                recordingStatus = "record.soundhorn.slot_changed";
+                recordingStatus = "record.soundhorn.save_failed";
             }
         }
         if (recordingSince != 0) {
@@ -150,16 +152,17 @@ final class HornScreen extends AbstractContainerScreen<HornMenu> {
                 byte[] recording = MicInput.completedRecording();
                 if (recording != null) {
                     UUID id = UUID.randomUUID();
-                    stopRecording("record.soundhorn.slot_changed");
-                    try {
-                        RecordedTapePlayback.save(id, recording);
-                        HornNetwork.record(menu.containerId, id);
-                        awaitingTapeSince = System.nanoTime();
-                        recordingStatus = null;
-                    } catch (IOException error) {
-                        LogUtils.getLogger().warn("Could not save horn tape", error);
-                        recordingStatus = "record.soundhorn.save_failed";
+                    stopRecording(null);
+                    var server = minecraft.getSingleplayerServer();
+                    if (server != null && !server.isPublished()) {
+                        try {
+                            RecordedTapePlayback.save(id, recording);
+                        } catch (IOException error) {
+                            LogUtils.getLogger().warn("Could not save a local copy of horn tape {}", id, error);
+                        }
                     }
+                    HornNetwork.record(menu.containerId, id, recording);
+                    awaitingTapeSince = System.nanoTime();
                 }
             }
         }

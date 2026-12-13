@@ -72,9 +72,14 @@ public final class HornMenu extends AbstractContainerMenu {
                 && player.getMainHandItem() == horn && horn.is(SoundHorn.HORN.get());
     }
 
+    boolean canWriteRecording(ServerPlayer player) {
+        var tape = getSlot(HornParts.TAPE_SLOT);
+        return stillValid(player) && tape.getItem().is(SoundHorn.BLANK.get());
+    }
+
     boolean writeRecording(ServerPlayer player, UUID id) {
         Slot tape = getSlot(HornParts.TAPE_SLOT);
-        if (!stillValid(player) || !tape.getItem().is(SoundHorn.BLANK.get())) return false;
+        if (!canWriteRecording(player)) return false;
         tape.set(RecordedTapeItem.create(id));
         broadcastChanges();
         HornManual.discover(player, tape.getItem());

@@ -13,7 +13,7 @@
 
 ## 简体中文
 
-1. 从 Modrinth 下载与你的 Minecraft 版本和加载器匹配的 JAR。[下载 2.5.0](https://modrinth.com/mod/sound-the-horn/versions)
+1. 从 Modrinth 下载与你的 Minecraft 版本和加载器匹配的 JAR。[下载模组](https://modrinth.com/mod/sound-the-horn/versions)
 2. 将 JAR 放入游戏实例的 `mods` 文件夹。Fabric 还需要安装对应 Minecraft 版本的 [Fabric API](https://modrinth.com/mod/fabric-api)。
 3. 联机时，客户端和服务器使用同一模组版本，并各自安装匹配加载器的构建。
 
@@ -24,7 +24,7 @@
 
 ## English
 
-1. Download the JAR that matches your Minecraft version and mod loader from Modrinth. [Download 2.5.0](https://modrinth.com/mod/sound-the-horn/versions)
+1. Download the JAR that matches your Minecraft version and mod loader from Modrinth. [Download the mod](https://modrinth.com/mod/sound-the-horn/versions)
 2. Put the JAR in your Minecraft instance's `mods` folder. Fabric also requires [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version.
 3. For multiplayer, install the same mod version on the client and server, using the build for each side's loader.
 

@@ -33,8 +33,7 @@ public final class HornManual extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer serverPlayer) {
             scan(serverPlayer);
-            var data = HornPlayerData.of(serverPlayer);
-            UUID recording = HornNetwork.canUseLocalTapes(serverPlayer) ? readRecording(data) : null;
+            UUID recording = HornRules.allowRecordedTapes() ? recording(serverPlayer) : null;
             HornNetwork.openManual(serverPlayer, discovered(serverPlayer), recording);
         }
         return InteractionResult.SUCCESS;
@@ -43,6 +42,11 @@ public final class HornManual extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> lines, TooltipFlag flag) {
         lines.accept(Component.translatable("guide.soundhorn.tooltip").withStyle(ChatFormatting.GRAY));
+    }
+
+    static UUID recording(ServerPlayer player) {
+        var data = HornPlayerData.of(player);
+        return readRecording(data);
     }
 
     public static ItemStack tapeStack(HornParts.Tape tape) {

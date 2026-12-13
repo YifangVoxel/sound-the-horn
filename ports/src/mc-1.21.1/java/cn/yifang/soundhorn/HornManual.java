@@ -29,9 +29,7 @@ public final class HornManual extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer serverPlayer) {
             scan(serverPlayer);
-            var data = HornPlayerData.of(serverPlayer);
-            UUID recording = data.hasUUID(RECORDING) && HornNetwork.canUseLocalTapes(serverPlayer)
-                    ? data.getUUID(RECORDING) : null;
+            UUID recording = HornRules.allowRecordedTapes() ? recording(serverPlayer) : null;
             HornNetwork.openManual(serverPlayer, discovered(serverPlayer), recording);
         }
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
@@ -40,6 +38,11 @@ public final class HornManual extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("guide.soundhorn.tooltip").withStyle(ChatFormatting.GRAY));
+    }
+
+    static UUID recording(ServerPlayer player) {
+        var data = HornPlayerData.of(player);
+        return data.hasUUID(RECORDING) ? data.getUUID(RECORDING) : null;
     }
 
     public static ItemStack tapeStack(HornParts.Tape tape) {

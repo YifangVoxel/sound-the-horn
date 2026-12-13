@@ -8,7 +8,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.TallGrassBlock;
@@ -41,12 +40,11 @@ final class GardenWave {
             if (processed == 32) break;
             if (!level.hasChunkAt(pos) || !player.mayInteract(level, pos)) continue;
             var state = level.getBlockState(pos);
-            if (!state.is(allowedPlants)) continue;
+            if (!state.is(allowedPlants) || !GardenCrops.canBreak(state)) continue;
             Block block = state.getBlock();
             boolean column = state.is(Blocks.CACTUS) || state.is(Blocks.SUGAR_CANE);
             if (column && level.getBlockState(pos.above()).is(block)) continue;
             if (!column && !state.is(BlockTags.LEAVES) && pos.getY() > center.getY() + 1) continue;
-            if (block instanceof CropBlock crop && !crop.isMaxAge(state)) continue;
             if (block instanceof DoublePlantBlock && state.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER) continue;
             if (level.getBlockEntity(pos) != null || !PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, player, pos, state, null)
                     || !level.getBlockState(pos).equals(state)) continue;
@@ -57,9 +55,10 @@ final class GardenWave {
                         || !level.getBlockState(pos.above()).equals(upper)
                         || !level.getBlockState(pos).equals(state))) continue;
             }
-            // Keep the normal loot table, using shears for grasses that otherwise usually drop nothing.
-            boolean shearable = block instanceof TallGrassBlock || state.is(Blocks.TALL_GRASS) || state.is(Blocks.LARGE_FERN);
-            List<ItemStack> drops = mode == GameType.CREATIVE ? List.of()
+            // Use the block loot table with shears so grass and leaves drop collectible items.
+            boolean shearable = state.is(BlockTags.LEAVES) || block instanceof TallGrassBlock
+                    || state.is(Blocks.TALL_GRASS) || state.is(Blocks.LARGE_FERN);
+            List<ItemStack> drops = mode == GameType.CREATIVE && !shearable ? List.of()
                     : Block.getDrops(state, level, pos, null, player, shearable ? shears : ItemStack.EMPTY);
             if (!level.destroyBlock(pos, false, player)) continue;
             PlayerBlockBreakEvents.AFTER.invoker().afterBlockBreak(level, player, pos, state, null);

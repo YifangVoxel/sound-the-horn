@@ -42,10 +42,10 @@ public final class HornNetwork {
     }, b -> new Release(b.readVarLong(), b.readVarInt()));
     private static final Message<Cancel> CANCEL = message("cancel",
             (b, msg) -> b.writeVarLong(msg.session()), b -> new Cancel(b.readVarLong()));
-    private static final Message<Record> RECORD = message("record", (b, msg) -> {
-        b.writeVarInt(msg.menu());
-        b.writeUUID(msg.id());
-    }, b -> new Record(b.readVarInt(), b.readUUID()));
+    private static final Message<TapePackets.Upload> RECORD = message("record", (b, msg) -> msg.write(b), TapePackets.Upload::read);
+    private static final Message<TapePackets.Preview> PREVIEW_TAPE = message("preview_tape",
+            (b, msg) -> msg.write(b), TapePackets.Preview::read);
+    private static final Message<UUID> TAPE_ACK = message("tape_ack", (b, id) -> b.writeUUID(id), b -> b.readUUID());
     private static final Message<OpenMenu> OPEN_MENU = message("open_menu",
             (b, msg) -> b.writeVarInt(msg.selected()), b -> new OpenMenu(b.readVarInt()));
     private static final Message<OpenManual> OPEN_MANUAL = message("open_manual", (b, msg) -> {
@@ -69,13 +69,8 @@ public final class HornNetwork {
         }
         return new OpenManual(discovered, recording, recipes);
     });
-    private static final Message<PlayRecording> PLAY_RECORDING = message("play_recording", (b, msg) -> {
-        b.writeUUID(msg.id());
-        b.writeEnum(msg.module());
-        b.writeFloat(msg.pitch());
-        b.writeVarInt(msg.playerId());
-        b.writeVarInt(msg.distance());
-    }, b -> new PlayRecording(b.readUUID(), b.readEnum(HornParts.Module.class), b.readFloat(), b.readVarInt(), b.readVarInt()));
+    private static final Message<TapePackets.Audio> PLAY_RECORDING = message("play_recording",
+            (b, msg) -> msg.write(b), TapePackets.Audio::read);
     private static final Message<PlayRelease> PLAY_RELEASE = message("play_release", (b, msg) -> {
         b.writeEnum(msg.module());
         b.writeEnum(msg.tape());
@@ -108,24 +103,23 @@ public final class HornNetwork {
     private static final Message<InputPolicy> INPUT_POLICY = message("input_policy", (b, msg) -> {
         b.writeBoolean(msg.allowed());
         b.writeFloat(msg.cap());
-    }, b -> new InputPolicy(b.readBoolean(), b.readFloat()));
+        b.writeBoolean(msg.recordings());
+        b.writeBoolean(msg.pvp());
+    }, b -> new InputPolicy(b.readBoolean(), b.readFloat(), b.readBoolean(), b.readBoolean()));
 
     static void register() {
         listen(BEGIN, (player, msg) -> HornUse.expectStart(player, msg.session()));
         listen(RELEASE, (player, msg) -> HornUse.complete(player, msg.session(), msg.intensity()));
         listen(CANCEL, (player, msg) -> HornUse.cancel(player, msg.session()));
         listen(OPEN_MENU, (player, msg) -> HornItem.openMenu(player, msg.selected()));
-        listen(RECORD, (player, msg) -> {
-            if (canUseLocalTapes(player) && player.containerMenu instanceof HornMenu menu
-                    && menu.containerId == msg.menu() && menu.writeRecording(player, msg.id())) return;
-            player.sendOverlayMessage(Component.translatable("record.soundhorn.slot_changed"));
-        });
+        listen(RECORD, HornNetwork::receiveTape);
+        listen(PREVIEW_TAPE, HornNetwork::previewTape);
     }
 
     public static void registerClient() {
         listenClient(OPEN_MANUAL, msg -> HornManualScreen.open(msg.discovered(), msg.recording(), msg.recipes()));
-        listenClient(PLAY_RECORDING, msg ->
-                RecordedTapePlayback.play(msg.id(), msg.module(), msg.pitch(), msg.playerId(), msg.distance()));
+        listenClient(PLAY_RECORDING, RecordedTapePlayback::receive);
+        listenClient(TAPE_ACK, RecordedTapePlayback::acknowledge);
         listenClient(PLAY_RELEASE, msg ->
                 HornReverb.playRelease(msg.module(), msg.tape(), msg.sculk(), msg.pitch(), msg.playerId(),
                         msg.distance(), msg.origin()));
@@ -133,7 +127,11 @@ public final class HornNetwork {
         listenClient(BLAST_VISUAL, msg ->
                 BlastRoarEffects.play(msg.origin(), msg.end(), msg.normal(), msg.power(), msg.craterRadius()));
         listenClient(BLAST_SKY, msg -> BlastAtmosphere.update(msg.dimension(), msg.active()));
-        listenClient(INPUT_POLICY, msg -> HornClient.setInputPolicy(msg.allowed(), msg.cap()));
+        listenClient(INPUT_POLICY, msg -> {
+            HornClient.setInputPolicy(msg.allowed(), msg.cap());
+            RecordedTapePlayback.setAllowed(msg.recordings());
+            cn.yifang.soundhorn.client.SculkSense.setPlayerTargets(msg.pvp());
+        });
     }
 
     private HornNetwork() {}
@@ -146,7 +144,7 @@ public final class HornNetwork {
 
     private static <T> Message<T> message(String id, BiConsumer<RegistryFriendlyByteBuf, T> write,
                                           Function<RegistryFriendlyByteBuf, T> read) {
-        var type = new CustomPacketPayload.Type<Packet<T>>(SoundHorn.id("v14/" + id));
+        var type = new CustomPacketPayload.Type<Packet<T>>(SoundHorn.id("v16/" + id));
         return new Message<>(type, StreamCodec.of(
                 (buffer, packet) -> write.accept(buffer, packet.value()),
                 buffer -> new Packet<>(type, read.apply(buffer))));
@@ -155,6 +153,7 @@ public final class HornNetwork {
     static void registerClientboundTypes() {
         HornPlatform.clientbound(OPEN_MANUAL);
         HornPlatform.clientbound(PLAY_RECORDING);
+        HornPlatform.clientbound(TAPE_ACK);
         HornPlatform.clientbound(PLAY_RELEASE);
         HornPlatform.clientbound(MOVE_RELEASE);
         HornPlatform.clientbound(BLAST_VISUAL);
@@ -192,7 +191,10 @@ public final class HornNetwork {
     /** -1 selects automatic charging. Otherwise the value is calibrated intensity in thousandths. */
     public static void release(long session, int intensity) { send(RELEASE, new Release(session, intensity)); }
     public static void cancel(long session) { send(CANCEL, new Cancel(session)); }
-    public static void record(int menu, UUID id) { send(RECORD, new Record(menu, id)); }
+    public static void record(int menu, UUID id, byte[] audio) {
+        TapePackets.upload(menu, id, audio, msg -> send(RECORD, msg));
+    }
+    public static void previewTape(int request, UUID id) { send(PREVIEW_TAPE, new TapePackets.Preview(request, id)); }
     public static void openMenu(int selected) { send(OPEN_MENU, new OpenMenu(selected)); }
 
     static void openManual(ServerPlayer player, long discovered, UUID recording) {
@@ -206,16 +208,23 @@ public final class HornNetwork {
     }
 
     static void sendInputPolicy(ServerPlayer player) {
-        send(player, INPUT_POLICY, new InputPolicy(HornRules.ALLOW_MIC.get(), HornRules.microphoneOutput(1F)));
+        boolean pvp = HornRules.ALLOW_PVP.get() && player.level().isPvpAllowed();
+        send(player, INPUT_POLICY, new InputPolicy(HornRules.ALLOW_MIC.get(), HornRules.microphoneOutput(1F),
+                HornRules.allowRecordedTapes(), pvp));
     }
 
-    static boolean canUseLocalTapes(ServerPlayer player) {
-        var server = player.level().getServer();
-        return server.isSingleplayer() && !server.isPublished() && server.isSingleplayerOwner(new net.minecraft.server.players.NameAndId(player.getGameProfile()));
+    private static void receiveTape(ServerPlayer player, TapePackets.Upload msg) {
+        HornRecordings.receive(player, msg, id -> send(player, TAPE_ACK, id),
+                key -> player.sendOverlayMessage(Component.translatable(key)));
+    }
+
+    private static void previewTape(ServerPlayer player, TapePackets.Preview msg) {
+        HornRecordings.preview(player, msg, audio -> send(player, PLAY_RECORDING, audio));
     }
 
     static void playRecording(ServerPlayer player, UUID id, HornParts.Module module, float pitch, int distance) {
-        send(player, PLAY_RECORDING, new PlayRecording(id, module, pitch, player.getId(), distance));
+        HornRecordings.play(player, id, module, pitch, distance, player.level().players(),
+                (listener, audio) -> send(listener, PLAY_RECORDING, audio));
     }
 
     static void playRelease(ServerPlayer player, HornParts.Module module, HornParts.Tape tape, boolean sculk,
@@ -259,7 +268,10 @@ public final class HornNetwork {
         }
     }
 
-    static void clearReleaseAudio() { RELEASE_AUDIO.clear(); }
+    static void clearReleaseAudio() {
+        RELEASE_AUDIO.clear();
+        HornRecordings.clear();
+    }
 
     static void blastVisual(ServerPlayer player, Vec3 origin, Vec3 end, Vec3 normal, float power, float craterRadius) {
         var packet = new BlastVisual(origin, end, normal, power, craterRadius);
@@ -289,13 +301,11 @@ public final class HornNetwork {
             lastPosition = origin;
         }
     }
-    private record Record(int menu, UUID id) {}
-    private record PlayRecording(UUID id, HornParts.Module module, float pitch, int playerId, int distance) {}
     private record PlayRelease(HornParts.Module module, HornParts.Tape tape, boolean sculk, float pitch,
                                int playerId, int distance, Vec3 origin) {}
     private record OpenMenu(int selected) {}
     private record OpenManual(long discovered, UUID recording, Map<String, Optional<RecipeDisplay>> recipes) {}
     private record BlastVisual(Vec3 origin, Vec3 end, Vec3 normal, float power, float craterRadius) {}
     private record BlastSky(ResourceKey<Level> dimension, boolean active) {}
-    private record InputPolicy(boolean allowed, float cap) {}
+    private record InputPolicy(boolean allowed, float cap, boolean recordings, boolean pvp) {}
 }

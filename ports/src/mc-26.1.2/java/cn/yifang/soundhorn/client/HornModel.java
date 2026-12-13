@@ -14,6 +14,7 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.HumanoidArm;
 import org.joml.Matrix4fc;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
@@ -49,8 +50,14 @@ public final class HornModel implements ItemModel.Unbaked {
             var layer = state.newLayer();
             layer.setExtents(mesh::extents);
             var pose = new com.mojang.blaze3d.vertex.PoseStack();
+            // LayerRenderState applies NO_TRANSFORM before this matrix, translating by -0.5.
+            // Move that centering step after the authored rotation and scale, as in Forge 1.20.1.
+            pose.translate(0.5F, 0.5F, 0.5F);
             var entity = owner == null ? null : owner.asLivingEntity();
-            if (entity != null && stack == entity.getMainHandItem() && HornPose.transformHeld(entity, view, pose, view.leftHand())) {
+            if (entity != null && entity.getMainHandItem().is(SoundHorn.HORN.get())
+                    && view.leftHand() == (entity.getMainArm() == HumanoidArm.LEFT)
+                    && HornPose.transformHeld(entity, view, pose, view.leftHand())) {
+                pose.translate(-0.5F, -0.5F, -0.5F);
                 layer.setLocalTransform(pose.last().pose().mul(transform));
                 state.setAnimated();
             } else {

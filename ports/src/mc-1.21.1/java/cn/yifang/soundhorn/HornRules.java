@@ -35,6 +35,10 @@ final class HornRules {
     static final Supplier<Boolean> ALLOW_PVP_KNOCKBACK = () -> settings.allowPvpKnockback;
     static final Supplier<Boolean> ALLOW_FRIENDLY_MOBS = () -> settings.allowFriendlyMobs;
 
+    static boolean allowRecordedTapes() { return settings.allowRecordedTapes; }
+    static int recordingUploadInterval() { return settings.recordingInterval; }
+    static int maxWorldRecordings() { return settings.maxRecordings; }
+
     private HornRules() {}
 
     static void load(MinecraftServer server) {
@@ -47,6 +51,9 @@ final class HornRules {
                 try (var input = Files.newBufferedReader(file)) { properties.load(input); }
             } else {
                 properties.setProperty("allowMicrophone", "true");
+                properties.setProperty("allowRecordedTapes", "true");
+                properties.setProperty("recordingUploadIntervalSeconds", "3");
+                properties.setProperty("maxWorldRecordings", "1024");
                 properties.setProperty("maxMicrophoneOutput", "1.0");
                 properties.setProperty("allowPvp", "false");
                 properties.setProperty("allowPvpKnockback", "true");
@@ -74,7 +81,9 @@ final class HornRules {
                     bool(properties, "allowPvp", false), bool(properties, "allowPvpKnockback", true),
                     bool(properties, "allowFriendlyMobs", true),
                     tag(properties, "extraTargets", DEFAULT_TARGETS), tag(properties, "gardenPlants", DEFAULT_PLANTS),
-                    Map.copyOf(modules));
+                    Map.copyOf(modules), bool(properties, "allowRecordedTapes", true),
+                    (int) number(properties, "recordingUploadIntervalSeconds", 3, 1, 60),
+                    (int) number(properties, "maxWorldRecordings", 1024, 1, 10000));
         } catch (IOException | IllegalArgumentException error) {
             LogUtils.getLogger().error("Could not load the horn's world settings from {}", file, error);
             reset();
@@ -106,7 +115,7 @@ final class HornRules {
     static void reset() { settings = defaults(); }
     private static Settings defaults() {
         return new Settings(true, 1F, false, true, true, ResourceLocation.parse(DEFAULT_TARGETS),
-                ResourceLocation.parse(DEFAULT_PLANTS), DEFAULT_MODULES);
+                ResourceLocation.parse(DEFAULT_PLANTS), DEFAULT_MODULES, true, 3, 1024);
     }
 
     static boolean enabled(HornParts.Module module) { return settings.modules.get(module).enabled; }
@@ -119,5 +128,6 @@ final class HornRules {
     private record ModuleRule(boolean enabled, int cooldown, int durability) {}
     private record Settings(boolean allowMicrophone, float microphoneCap, boolean allowPvp, boolean allowPvpKnockback,
                             boolean allowFriendlyMobs, ResourceLocation targets, ResourceLocation plants,
-                            Map<HornParts.Module, ModuleRule> modules) {}
+                            Map<HornParts.Module, ModuleRule> modules, boolean allowRecordedTapes,
+                            int recordingInterval, int maxRecordings) {}
 }

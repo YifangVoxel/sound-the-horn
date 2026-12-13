@@ -57,7 +57,8 @@ tasks.named('processResources', ProcessResources) {
     if (target.java > 17) from('src/modern/resources')
     from(new File(originalSources, 'resources')) {
         exclude('META-INF/**', 'pack.mcmeta', 'soundhorn.mixins.json')
-        if (target.java > 17) exclude('data/*/recipes/**', 'data/*/advancements/**')
+        if (target.java > 17) exclude('data/*/recipes/**', 'data/*/advancements/**',
+                'data/soundhorn/tags/blocks/**', 'data/soundhorn/tags/entity_types/**')
         if (target.java == 25) exclude('assets/soundhorn/models/item/horn.json', 'assets/soundhorn/models/item/horn_sculk.json',
                 'assets/soundhorn/lang/*.json')
     }

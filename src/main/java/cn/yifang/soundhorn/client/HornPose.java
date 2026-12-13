@@ -96,6 +96,7 @@ public final class HornPose implements IClientItemExtensions {
 
     static void tick(Minecraft minecraft) {
         tickDraw(minecraft.player);
+        RemoteChargeSound.tickPlayers(minecraft);
         if (minecraft.level == null) {
             PLAYBACKS.clear();
             return;

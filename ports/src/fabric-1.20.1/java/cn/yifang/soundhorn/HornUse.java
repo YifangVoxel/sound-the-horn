@@ -89,9 +89,10 @@ public final class HornUse {
     private static void finish(ServerPlayer player, Charge charge, int intensity) {
         try {
             if (!valid(player, charge) || HornItem.cooldownRemaining(charge.horn, player.level()) > 0) return;
-            float volume = intensity == -1 || !HornRules.ALLOW_MIC.get() ? HornMath.automaticVolume(charge.ticks)
-                    : HornRules.microphoneOutput(intensity / 1000F);
-            fire(player, charge, HornEnchantments.output(charge.horn, volume));
+            float output = intensity == -1 || !HornRules.ALLOW_MIC.get()
+                    ? HornEnchantments.automaticOutput(charge.horn, charge.ticks)
+                    : HornEnchantments.output(charge.horn, HornRules.microphoneOutput(intensity / 1000F));
+            fire(player, charge, output);
         } finally {
             endCharge(player, charge);
         }
@@ -222,6 +223,7 @@ public final class HornUse {
             }
         } else if (module == HornParts.Module.REVERSE) {
             player.heal(HornMath.scaled(5, 10, volume, sculk));
+            ReverseFallProtection.grant(player, volume);
             recoil(player, release.look, HornMath.reverseSpeed(volume, sculk));
             level.sendParticles(dust(module, 0.9F), player.getX(), player.getY() + 0.7, player.getZ(), 14, 0.3, 0.45, 0.3, 0);
         } else if (module == HornParts.Module.BLAST_ROAR) {
@@ -436,7 +438,7 @@ public final class HornUse {
         int distance = HornMath.soundDistance(module, volume);
         if (tape == HornParts.Tape.RECORDED) {
             UUID recording = RecordedTapeItem.id(HornParts.get(horn, HornParts.TAPE_SLOT));
-            if (recording != null && HornNetwork.canUseLocalTapes(player)) {
+            if (recording != null) {
                 HornNetwork.playRecording(player, recording, module, pitch, distance);
             }
             return;

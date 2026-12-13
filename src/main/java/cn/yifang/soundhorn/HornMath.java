@@ -24,6 +24,14 @@ public final class HornMath {
         return unit(ticks / (float) AUTO_FULL_TICKS);
     }
 
+    public static float modulePlaybackGain(HornParts.Module module) {
+        return switch (module) {
+            case GARDEN -> 0.90F;
+            case BLAST_ROAR -> 1.25F;
+            default -> 1F;
+        };
+    }
+
     public static int soundDistance(HornParts.Module module, float volume) {
         return module == HornParts.Module.BLAST_ROAR ? 256 : Math.round(16F + 48F * unit(volume));
     }

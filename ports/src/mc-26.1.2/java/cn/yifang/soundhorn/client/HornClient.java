@@ -5,6 +5,7 @@ import cn.yifang.soundhorn.HornItem;
 import cn.yifang.soundhorn.HornMath;
 import cn.yifang.soundhorn.HornNetwork;
 import cn.yifang.soundhorn.HornParts;
+import cn.yifang.soundhorn.RecordedTapeItem;
 import cn.yifang.soundhorn.HornSounds;
 import cn.yifang.soundhorn.SoundHorn;
 import net.minecraft.client.Minecraft;
@@ -59,6 +60,7 @@ public final class HornClient {
         if (mc.player == null || !item.is(SoundHorn.HORN.get())) return;
         if (charging && mc.screen == null && mc.isWindowActive()
                 && mc.player.getMainHandItem() == item) {
+            ClientTapeTransfer.importLocal(RecordedTapeItem.id(HornParts.get(item, HornParts.TAPE_SLOT)));
             HornNetwork.release(session, usesMicrophone() ? Math.round(MicInput.volume() * 1000) : -1);
             reset();
         } else {
@@ -169,8 +171,8 @@ public final class HornClient {
     }
 
     static float output(ItemStack horn, int ticks) {
-        float volume = usesMicrophone() ? SoundHorn.microphoneOutput(MicInput.volume()) : HornMath.automaticVolume(ticks);
-        return HornEnchantments.output(horn, volume);
+        return usesMicrophone() ? HornEnchantments.output(horn, SoundHorn.microphoneOutput(MicInput.volume()))
+                : HornEnchantments.automaticOutput(horn, ticks);
     }
 
     private static boolean usesMicrophone() {
@@ -209,7 +211,7 @@ public final class HornClient {
         pose.pushMatrix();
         pose.translate(centerX, y);
         pose.scale(0.60F, 0.60F);
-        graphics.centeredText(mc.font, hint, 0, 0, 0xFFFFFF);
+        graphics.centeredText(mc.font, hint, 0, 0, 0xFFFFFFFF);
         pose.popMatrix();
     }
 

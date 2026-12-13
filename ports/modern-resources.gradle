@@ -21,6 +21,18 @@ def generate = tasks.register('generateModernResources') {
     outputs.dir(output)
     doLast {
         def parser = new JsonSlurper()
+        ['blocks': 'block', 'entity_types': 'entity_type'].each { before, after ->
+            fileTree(new File(original, "tags/${before}")).matching { include '**/*.json' }.files.each { resource ->
+                def json = parser.parse(resource)
+                if (before == 'blocks' && resource.name == 'garden_plants.json') {
+                    json.values = json.values.collect { it == 'minecraft:grass' ? 'minecraft:short_grass' : it }
+                }
+                def relative = new File(original, "tags/${before}").toPath().relativize(resource.toPath())
+                def converted = output.get().file("data/soundhorn/tags/${after}/${relative}").asFile
+                converted.parentFile.mkdirs()
+                converted.setText(JsonOutput.prettyPrint(JsonOutput.toJson(json)) + '\n', 'UTF-8')
+            }
+        }
         ['recipes': 'recipe', 'advancements': 'advancement'].each { before, after ->
             def source = new File(original, before)
             fileTree(source).matching { include '**/*.json' }.files.sort().each { resource ->

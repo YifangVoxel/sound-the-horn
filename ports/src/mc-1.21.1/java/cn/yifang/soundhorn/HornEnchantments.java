@@ -13,6 +13,11 @@ public final class HornEnchantments {
 
     private HornEnchantments() {}
 
+    public static float automaticOutput(ItemStack horn, int ticks) {
+        float minimum = output(horn, 0F);
+        return minimum + (1F - minimum) * HornMath.automaticVolume(ticks);
+    }
+
     public static float output(ItemStack horn, float input) {
         float floor = switch (level(horn, NOISE_FLOOR)) {
             case 1 -> 0.15F;

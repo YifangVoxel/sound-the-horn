@@ -52,6 +52,7 @@ public final class HornPose {
 
     static void tick(Minecraft minecraft) {
         tickDraw(minecraft.player);
+        RemoteChargeSound.tickPlayers(minecraft);
         if (minecraft.level == null) {
             PLAYBACKS.clear();
             return;
@@ -125,7 +126,8 @@ public final class HornPose {
     }
 
     public static void poseArm(HumanoidModel<?> model, LivingEntity entity) {
-        if (thirdPerson == null || !entity.getMainHandItem().is(SoundHorn.HORN.get())) return;
+        // Forge 1.20.1 selects the vanilla TOOT_HORN arm pose while the horn is in use.
+        if (thirdPerson == null || !entity.getMainHandItem().is(SoundHorn.HORN.get()) || usingHorn(entity)) return;
         Vector3f rotation = sample(thirdPerson, entity, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true), true).rotation();
         boolean right = entity.getMainArm() == HumanoidArm.RIGHT;
         var arm = right ? model.rightArm : model.leftArm;
@@ -137,7 +139,7 @@ public final class HornPose {
 
     public static boolean applyHandTransform(PoseStack pose, LocalPlayer player, HumanoidArm arm, ItemStack item,
                                            float partialTick, float equipProgress, float swingProgress) {
-        if (firstPerson == null || arm != player.getMainArm() || item != player.getMainHandItem()) return false;
+        if (firstPerson == null || arm != player.getMainArm() || !player.getMainHandItem().is(SoundHorn.HORN.get())) return false;
         if (drawPending && firstPerson.draw() != null && !usingHorn(player)) {
             drawPending = false;
             drawTicks = 0;

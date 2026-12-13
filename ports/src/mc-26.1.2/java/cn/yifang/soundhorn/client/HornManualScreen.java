@@ -318,7 +318,7 @@ public final class HornManualScreen extends Screen {
     private boolean known(HornParts.Tape type) { return (discovered & HornManual.flag(type)) != 0; }
     private boolean canPreview() {
         return known(tape) && tape != HornParts.Tape.BLANK
-                && (tape != HornParts.Tape.RECORDED || recording != null && RecordedTapePlayback.available() && RecordedTapePlayback.exists(recording));
+                && (tape != HornParts.Tape.RECORDED || recording != null);
     }
 
     private ItemStack track(HornParts.Tape type) {
@@ -329,7 +329,7 @@ public final class HornManualScreen extends Screen {
 
     private void preview() {
         if (!canPreview() || HornReverb.stopPreview()) return;
-        if (tape == HornParts.Tape.RECORDED) RecordedTapePlayback.preview(recording, HornParts.Module.BASIC);
+        if (tape == HornParts.Tape.RECORDED) ClientTapeTransfer.preview(recording);
         else minecraft.getSoundManager().play(SimpleSoundInstance.forUI(HornSounds.release(HornParts.Module.BASIC, tape, false),
                 1F, 0.65F));
     }
