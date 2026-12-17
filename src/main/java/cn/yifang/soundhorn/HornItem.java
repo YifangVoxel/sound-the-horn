@@ -1,5 +1,6 @@
 package cn.yifang.soundhorn;
 
+import cn.yifang.soundhorn.client.HornCooldownClient;
 import cn.yifang.soundhorn.client.HornClient;
 import cn.yifang.soundhorn.client.HornPose;
 import net.minecraft.ChatFormatting;
@@ -34,6 +35,8 @@ public final class HornItem extends Item {
     public HornItem() { super(new Properties().durability(192).setNoRepair()); }
 
     public static long cooldownRemaining(ItemStack horn, Level level) {
+        boolean enabled = level.isClientSide ? HornCooldownClient.enabled() : HornServerPolicy.cooldownEnabled();
+        if (!enabled) return 0;
         return horn.hasTag() ? Math.max(0, horn.getTag().getLong(COOLDOWN_END) - level.getGameTime()) : 0;
     }
 
@@ -46,7 +49,7 @@ public final class HornItem extends Item {
     }
 
     static void startCooldown(ItemStack horn, Level level, int ticks) {
-        if (ticks > 0) {
+        if (HornServerPolicy.cooldownEnabled() && ticks > 0) {
             var tag = horn.getOrCreateTag();
             tag.putLong(COOLDOWN_END, level.getGameTime() + ticks);
             tag.putInt(COOLDOWN_DURATION, ticks);

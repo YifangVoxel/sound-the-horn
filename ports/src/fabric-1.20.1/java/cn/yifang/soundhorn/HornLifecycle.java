@@ -1,5 +1,6 @@
 package cn.yifang.soundhorn;
 
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -13,6 +14,8 @@ final class HornLifecycle {
     private HornLifecycle() {}
 
     static void register() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> HornCommands.register(dispatcher,
+                source -> source.hasPermission(2), source -> source.getServer().isPvpAllowed()));
         ServerLifecycleEvents.SERVER_STARTING.register(HornRules::load);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             HornUse.stopped();

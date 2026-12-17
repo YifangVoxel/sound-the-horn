@@ -41,10 +41,79 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
+import java.util.Properties;
 
 @GameTestHolder(SoundHorn.ID)
 @PrefixGameTestTemplate(false)
 public final class HornGameTests {
+    @GameTest(template = "empty", batch = "handbook_and_commands")
+    public static void handbookRecipeAndPvpCommandPermissions(GameTestHelper helper) {
+        var player = player(helper);
+        var grid = new TransientCraftingContainer(new CraftingMenu(1, player.getInventory()), 3, 3);
+        grid.setItem(2, new ItemStack(Items.NOTE_BLOCK));
+        grid.setItem(7, new ItemStack(Items.BOOK));
+        var level = helper.getLevel();
+        var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow();
+        helper.assertTrue(recipe.getId().equals(SoundHorn.id("guide_book"))
+                && recipe.assemble(grid, level.registryAccess()).is(SoundHorn.GUIDE.get()),
+                "Book and note block in non-adjacent slots should craft a handbook");
+
+        var server = level.getServer();
+        var commands = server.getCommands().getDispatcher().getRoot().getChild("soundhorn");
+        var pvp = commands.getChild("pvp");
+        var cooldown = commands.getChild("cooldown");
+        var playerSource = player.createCommandSourceStack().withMaximumPermission(0);
+        var adminSource = server.createCommandSourceStack().withPermission(2);
+        helper.assertTrue(pvp.canUse(playerSource), "Players should be able to query horn PvP");
+        for (String action : new String[]{"0", "1", "2", "on", "off", "reset"}) {
+            var node = pvp.getChild(action);
+            helper.assertTrue(!node.canUse(playerSource) && node.canUse(adminSource),
+                    "Changing horn PvP should require operator permissions: " + action);
+        }
+        helper.assertTrue(cooldown.canUse(playerSource), "Players should be able to query the cooldown switch");
+        for (String action : new String[]{"on", "off"}) {
+            var node = cooldown.getChild(action);
+            helper.assertTrue(!node.canUse(playerSource) && node.canUse(adminSource),
+                    "Toggling the cooldown switch should require operator permissions: " + action);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "horn_server_policy")
+    public static void pvpModesReadLegacyValuesAndCooldownBypassesAllHorns(GameTestHelper helper) {
+        var legacy = new Properties();
+        helper.assertTrue(HornSettingsFiles.pvpMode(legacy, 2) == 2, "New worlds default to full horn PvP");
+        legacy.setProperty("allowPvp", "false");
+        helper.assertTrue(HornSettingsFiles.pvpMode(legacy, 2) == 0, "The old off setting should remain off");
+        legacy.setProperty("allowPvp", "true");
+        legacy.setProperty("allowPvpKnockback", "false");
+        helper.assertTrue(HornSettingsFiles.pvpMode(legacy, 2) == 1, "Legacy damage without knockback should become mode 1");
+        legacy.setProperty("allowPvpKnockback", "true");
+        helper.assertTrue(HornSettingsFiles.pvpMode(legacy, 2) == 2, "Legacy damage with knockback should become mode 2");
+        legacy.setProperty("allowPvp", "1");
+        helper.assertTrue(HornSettingsFiles.pvpMode(legacy, 2) == 1, "Explicit modes should take precedence over legacy knockback");
+
+        var level = helper.getLevel();
+        var horn = new ItemStack(SoundHorn.HORN.get());
+        var unused = horn.copy();
+        HornItem.startCooldown(horn, level, 100);
+        var dispatcher = level.getServer().getCommands().getDispatcher();
+        var source = level.getServer().createCommandSourceStack().withPermission(2);
+        try {
+            dispatcher.execute("soundhorn cooldown off", source);
+            helper.assertTrue(HornItem.cooldownRemaining(horn, level) == 0, "Off should bypass an existing timer");
+            HornItem.startCooldown(unused, level, 100);
+            dispatcher.execute("soundhorn cooldown on", source);
+            helper.assertTrue(HornItem.cooldownRemaining(horn, level) > 0, "On should respect an unexpired timer");
+            helper.assertTrue(HornItem.cooldownRemaining(unused, level) == 0, "A horn sounded while off should not acquire a timer");
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException error) {
+            throw new IllegalStateException(error);
+        } finally {
+            HornServerPolicy.setCooldownEnabled(true);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", batch = "recorded_tapes", timeoutTicks = 80)
     public static void multiplayerRecordedTapesPersistAndPlay(GameTestHelper helper) throws java.io.IOException {
         ServerPlayer recorder = player(helper);

@@ -12,11 +12,13 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.server.ServerAboutToStartEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.registries.DeferredRegister;
@@ -93,8 +95,11 @@ public final class SoundHorn {
         LOOT.register(bus);
         HornSounds.EVENTS.register(bus);
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(HornAdvancements::registerPredicates));
-        bus.addListener(HornRules::migrateBlastDurability);
-        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, HornRules.SPEC);
+        var forge = MinecraftForge.EVENT_BUS;
+        forge.addListener((ServerAboutToStartEvent event) -> HornRules.load(event.getServer()));
+        forge.addListener((ServerStoppedEvent event) -> HornRules.reset());
+        forge.addListener((RegisterCommandsEvent event) -> HornCommands.register(event.getDispatcher(),
+                source -> source.hasPermission(2), source -> source.getServer().isPvpAllowed()));
         HornNetwork.register();
     }
 

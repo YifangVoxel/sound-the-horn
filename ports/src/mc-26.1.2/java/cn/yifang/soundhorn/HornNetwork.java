@@ -1,5 +1,6 @@
 package cn.yifang.soundhorn;
 
+import cn.yifang.soundhorn.client.HornCooldownClient;
 import cn.yifang.soundhorn.client.BlastAtmosphere;
 import cn.yifang.soundhorn.client.BlastRoarEffects;
 import cn.yifang.soundhorn.client.HornClient;
@@ -100,6 +101,8 @@ public final class HornNetwork {
         b.writeIdentifier(msg.dimension().identifier());
         b.writeBoolean(msg.active());
     }, b -> new BlastSky(ResourceKey.create(Registries.DIMENSION, b.readIdentifier()), b.readBoolean()));
+    private static final Message<Boolean> COOLDOWN_POLICY = message("cooldown_policy",
+            (buffer, enabled) -> buffer.writeBoolean(enabled), buffer -> buffer.readBoolean());
     private static final Message<InputPolicy> INPUT_POLICY = message("input_policy", (b, msg) -> {
         b.writeBoolean(msg.allowed());
         b.writeFloat(msg.cap());
@@ -127,6 +130,7 @@ public final class HornNetwork {
         listenClient(BLAST_VISUAL, msg ->
                 BlastRoarEffects.play(msg.origin(), msg.end(), msg.normal(), msg.power(), msg.craterRadius()));
         listenClient(BLAST_SKY, msg -> BlastAtmosphere.update(msg.dimension(), msg.active()));
+        listenClient(COOLDOWN_POLICY, HornCooldownClient::setEnabled);
         listenClient(INPUT_POLICY, msg -> {
             HornClient.setInputPolicy(msg.allowed(), msg.cap());
             RecordedTapePlayback.setAllowed(msg.recordings());
@@ -159,6 +163,7 @@ public final class HornNetwork {
         HornPlatform.clientbound(BLAST_VISUAL);
         HornPlatform.clientbound(BLAST_SKY);
         HornPlatform.clientbound(INPUT_POLICY);
+        HornPlatform.clientbound(COOLDOWN_POLICY);
     }
 
     private static <T> void listen(Message<T> message, BiConsumer<ServerPlayer, T> handler) {
@@ -208,9 +213,10 @@ public final class HornNetwork {
     }
 
     static void sendInputPolicy(ServerPlayer player) {
-        boolean pvp = HornRules.ALLOW_PVP.get() && player.level().isPvpAllowed();
+        boolean pvp = HornServerPolicy.allowsPvpDamage() && player.level().isPvpAllowed();
         send(player, INPUT_POLICY, new InputPolicy(HornRules.ALLOW_MIC.get(), HornRules.microphoneOutput(1F),
                 HornRules.allowRecordedTapes(), pvp));
+        send(player, COOLDOWN_POLICY, HornServerPolicy.cooldownEnabled());
     }
 
     private static void receiveTape(ServerPlayer player, TapePackets.Upload msg) {

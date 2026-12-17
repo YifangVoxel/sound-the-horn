@@ -1,5 +1,6 @@
 package cn.yifang.soundhorn;
 
+import cn.yifang.soundhorn.client.HornCooldownClient;
 import cn.yifang.soundhorn.client.RecordedTapePlayback;
 import cn.yifang.soundhorn.client.HornReverb;
 import cn.yifang.soundhorn.client.BlastRoarEffects;
@@ -26,7 +27,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class HornNetwork {
-    private static final String VERSION = "16";
+    private static final String VERSION = "17";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             SoundHorn.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
     private static final Map<ServerPlayer, ReleaseAudio> RELEASE_AUDIO = new HashMap<>();
@@ -164,19 +165,21 @@ public final class HornNetwork {
         CHANNEL.registerMessage(13, TapePolicy.class, (msg, buffer) -> {
             buffer.writeBoolean(msg.allowed());
             buffer.writeBoolean(msg.pvp());
-        }, buffer -> new TapePolicy(buffer.readBoolean(), buffer.readBoolean()), (msg, supplier) -> {
+            buffer.writeBoolean(msg.cooldown());
+        }, buffer -> new TapePolicy(buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean()), (msg, supplier) -> {
             var context = supplier.get();
             context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
                 RecordedTapePlayback.setAllowed(msg.allowed());
                 cn.yifang.soundhorn.client.SculkSense.setPlayerTargets(msg.pvp());
+                HornCooldownClient.setEnabled(msg.cooldown());
             }));
             context.setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
-    static void sendTapePolicy(ServerPlayer player) {
-        boolean pvp = HornRules.ALLOW_PVP.get() && player.serverLevel().getServer().isPvpAllowed();
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new TapePolicy(HornRules.allowRecordedTapes(), pvp));
+    static void sendInputPolicy(ServerPlayer player) {
+        boolean pvp = HornServerPolicy.allowsPvpDamage() && player.serverLevel().getServer().isPvpAllowed();
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new TapePolicy(HornRules.allowRecordedTapes(), pvp, HornServerPolicy.cooldownEnabled()));
     }
 
     public static void begin(long session) { CHANNEL.sendToServer(new Begin(session)); }
@@ -273,7 +276,7 @@ public final class HornNetwork {
         }
     }
     private record TapeAck(UUID id) {}
-    private record TapePolicy(boolean allowed, boolean pvp) {}
+    private record TapePolicy(boolean allowed, boolean pvp, boolean cooldown) {}
     private record PlayRelease(HornParts.Module module, HornParts.Tape tape, boolean sculk, float pitch,
                                int playerId, int distance, Vec3 origin) {}
     private record OpenMenu(int selected) {}

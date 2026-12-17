@@ -177,5 +177,14 @@
   "guide.soundhorn.full_distortion": "A 360-degree, low-damage sound wave that breaks plants, leaves and mature crops in range.",
   "guide.soundhorn.reverse_wave": "Launches you opposite your aim and restores health. Reduces fall damage by 80% for 2–5 seconds, depending on output.",
   "guide.soundhorn.blast_roar": "Blasts a huge crater on terrain impact and deals massive damage. Has a very long cooldown and costs a lot of durability.",
-  "guide.soundhorn.horn": "Hold Use to charge and release to sound the horn.\nThe microphone measures volume while charging. Sneak and use to open the horn menu."
+  "guide.soundhorn.horn": "Hold Use to charge and release to sound the horn.\nThe microphone measures volume while charging. Sneak and use to open the horn menu.",
+  "command.soundhorn.pvp.on": "on",
+  "command.soundhorn.pvp.off": "off",
+  "command.soundhorn.pvp.reset": "Restored the instance default for horn PvP.",
+  "command.soundhorn.pvp.save_failed": "Could not save the horn PvP setting. Check the server log.",
+  "command.soundhorn.pvp.status": "Horn PvP: %s. Vanilla PvP: %s. Effective horn PvP: %s.",
+  "command.soundhorn.pvp.mode.0": "0 (off)",
+  "command.soundhorn.pvp.mode.1": "1 (damage only)",
+  "command.soundhorn.pvp.mode.2": "2 (damage and knockback)",
+  "command.soundhorn.cooldown.status": "Horn cooldowns: %s."
 }

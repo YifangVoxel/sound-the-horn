@@ -1,110 +1,130 @@
 package cn.yifang.soundhorn;
 
+import com.electronwill.nightconfig.core.Config;
+import com.electronwill.nightconfig.toml.TomlParser;
+import com.mojang.logging.LogUtils;
+import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Properties;
+import java.util.function.Supplier;
 
 final class HornRules {
-    private static final int BLAST_DURABILITY = 30;
-    private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
-    static final ForgeConfigSpec.BooleanValue ALLOW_MIC = BUILDER
-            .comment("Allow the microphone to control output. False uses only server-measured charge time.")
-            .define("allowMicrophone", true);
-    private static final ForgeConfigSpec.BooleanValue ALLOW_RECORDED_TAPES = BUILDER
-            .comment("Allow recording and playback of custom tapes in this world.")
-            .define("allowRecordedTapes", true);
-    private static final ForgeConfigSpec.IntValue RECORDING_INTERVAL = BUILDER
-            .defineInRange("recordingUploadIntervalSeconds", 3, 1, 60);
-    private static final ForgeConfigSpec.IntValue MAX_RECORDINGS = BUILDER
-            .defineInRange("maxWorldRecordings", 1024, 1, 10000);
+    private static final Map<HornParts.Module, ModuleRule> DEFAULT_MODULES = Map.of(
+            HornParts.Module.BASIC, new ModuleRule(true, 70, 1),
+            HornParts.Module.WHALE, new ModuleRule(true, 80, 1),
+            HornParts.Module.ELECTRIC, new ModuleRule(true, 100, 2),
+            HornParts.Module.BASS, new ModuleRule(true, 70, 1),
+            HornParts.Module.GARDEN, new ModuleRule(true, 120, 1),
+            HornParts.Module.REVERSE, new ModuleRule(true, 180, 2),
+            HornParts.Module.BLAST_ROAR, new ModuleRule(true, 600, 30));
+    private static final String DEFAULT_TARGETS = "soundhorn:extra_targets";
+    private static final String DEFAULT_PLANTS = "soundhorn:garden_plants";
 
-    static boolean allowRecordedTapes() { return ALLOW_RECORDED_TAPES.get(); }
-    static int recordingUploadInterval() { return RECORDING_INTERVAL.get(); }
-    static int maxWorldRecordings() { return MAX_RECORDINGS.get(); }
+    private static volatile Settings settings = defaults();
 
-    private static final ForgeConfigSpec.DoubleValue MIC_CAP = BUILDER
-            .comment("Maximum effective microphone output (0 to 1). Keyboard output is independent.")
-            .defineInRange("maxMicrophoneOutput", 1.0, 0.0, 1.0);
-    static final ForgeConfigSpec.BooleanValue ALLOW_PVP = BUILDER
-            .comment("Allow damage to other players where vanilla PvP and team rules permit it.")
-            .define("allowPvp", false);
-    static final ForgeConfigSpec.BooleanValue ALLOW_PVP_KNOCKBACK = BUILDER
-            .comment("Allow the extra horn knockback on players. Requires allowPvp.")
-            .define("allowPvpKnockback", true);
-    static final ForgeConfigSpec.BooleanValue ALLOW_FRIENDLY_MOBS = BUILDER
-            .comment("Allow combat waves to hit passive and neutral mobs, including tamed mobs.")
-            .define("allowFriendlyMobs", true);
-    private static final ForgeConfigSpec.ConfigValue<String> TARGET_TAG = tag("extraTargets", "soundhorn:extra_targets",
-            "Extra living entity types the horn can affect. With allowFriendlyMobs off, teams and tamed pets are protected.");
-    private static final ForgeConfigSpec.ConfigValue<String> PLANT_TAG = tag("gardenPlants", "soundhorn:garden_plants",
-            "Allowed grasses and crops for the Full Distortion module.");
-    private static final Map<HornParts.Module, ModuleRule> MODULES = new EnumMap<>(HornParts.Module.class);
-    static final ForgeConfigSpec SPEC;
+    static final Supplier<Boolean> ALLOW_MIC = () -> settings.allowMicrophone;
+    static final Supplier<Boolean> ALLOW_FRIENDLY_MOBS = () -> settings.allowFriendlyMobs;
 
-    static {
-        BUILDER.push("modules");
-        module(HornParts.Module.BASIC, 70, 1);
-        module(HornParts.Module.WHALE, 80, 1);
-        module(HornParts.Module.ELECTRIC, 100, 2);
-        module(HornParts.Module.BASS, 70, 1);
-        module(HornParts.Module.GARDEN, 120, 1);
-        module(HornParts.Module.REVERSE, 180, 2);
-        module(HornParts.Module.BLAST_ROAR, 600, BLAST_DURABILITY);
-        BUILDER.pop();
-        SPEC = BUILDER.build();
-    }
+    static boolean allowRecordedTapes() { return settings.allowRecordedTapes; }
+    static int recordingUploadInterval() { return settings.recordingInterval; }
+    static int maxWorldRecordings() { return settings.maxRecordings; }
 
     private HornRules() {}
 
-    private static ForgeConfigSpec.ConfigValue<String> tag(String key, String defaultTag, String comment) {
-        return BUILDER.comment(comment).define(key, defaultTag,
-                value -> value instanceof String name && ResourceLocation.tryParse(name) != null && !name.isBlank());
+    static void load(MinecraftServer server) {
+        Properties instance = HornSettingsFiles.instance(FMLPaths.CONFIGDIR.get());
+        Properties properties = HornSettingsFiles.merge(server, instance, legacySettings(server));
+        HornServerPolicy.load(instance, properties);
+        var modules = new EnumMap<HornParts.Module, ModuleRule>(HornParts.Module.class);
+        DEFAULT_MODULES.forEach((module, rule) -> {
+            String key = "modules." + module.key() + ".";
+            modules.put(module, new ModuleRule(
+                    module == HornParts.Module.BASIC || bool(properties, key + "enabled", true),
+                    (int) number(properties, key + "cooldownTicks", rule.cooldown, 0, 1200),
+                    (int) number(properties, key + "durabilityCost", rule.durability, 0, 192)));
+        });
+        settings = new Settings(bool(properties, "allowMicrophone", true),
+                (float) number(properties, "maxMicrophoneOutput", 1, 0, 1),
+                bool(properties, "allowFriendlyMobs", true),
+                tag(properties, "extraTargets", DEFAULT_TARGETS), tag(properties, "gardenPlants", DEFAULT_PLANTS),
+                Map.copyOf(modules), bool(properties, "allowRecordedTapes", true),
+                (int) number(properties, "recordingUploadIntervalSeconds", 3, 1, 60),
+                (int) number(properties, "maxWorldRecordings", 1024, 1, 10000));
     }
 
-    private static void module(HornParts.Module module, int cooldown, int durability) {
-        BUILDER.push(module.key());
-        var enabled = module == HornParts.Module.BASIC ? null : BUILDER.define("enabled", true);
-        var cooldownTicks = BUILDER.defineInRange("cooldownTicks", cooldown, 0, 1200);
-        var durabilityCost = BUILDER.defineInRange("durabilityCost", durability, 0, 192);
-        MODULES.put(module, new ModuleRule(enabled, cooldownTicks, durabilityCost));
-        BUILDER.pop();
-    }
-
-    static void migrateBlastDurability(ModConfigEvent.Loading event) {
-        var config = event.getConfig();
-        if (config.getSpec() != SPEC) return;
-        String path = "modules.blast_roar.durabilityCost";
-        var data = config.getConfigData();
-        if (Integer.valueOf(2).equals(data.get(path))) {
-            data.set(path, BLAST_DURABILITY);
-            config.save();
+    private static Properties legacySettings(MinecraftServer server) {
+        var file = HornSettingsFiles.worldDirectory(server).resolve("soundhorn-server.toml");
+        Properties properties = new Properties();
+        if (Files.notExists(file)) return properties;
+        try (var input = Files.newBufferedReader(file)) {
+            copyLegacy(new TomlParser().parse(input), "", properties);
+            String blastCost = "modules.blast_roar.durabilityCost";
+            if ("2".equals(properties.getProperty(blastCost))) properties.setProperty(blastCost, "30");
+            LogUtils.getLogger().info("Loaded previous Forge horn settings from {}", file);
+        } catch (IOException | RuntimeException error) {
+            LogUtils.getLogger().error("Could not load previous Forge horn settings from {}", file, error);
         }
+        return properties;
     }
 
-    static boolean enabled(HornParts.Module module) {
-        var enabled = MODULES.get(module).enabled();
-        return enabled == null || enabled.get();
+    private static void copyLegacy(Config section, String prefix, Properties properties) {
+        section.valueMap().forEach((key, value) -> {
+            if (value instanceof Config child) copyLegacy(child, prefix + key + ".", properties);
+            else properties.setProperty(prefix + key, String.valueOf(value));
+        });
     }
 
-    static int cooldown(HornParts.Module module) { return MODULES.get(module).cooldown().get(); }
-    static int durability(HornParts.Module module) { return MODULES.get(module).durability().get(); }
-    static float microphoneOutput(float input) { return Math.min(input, MIC_CAP.get().floatValue()); }
-
-    static TagKey<EntityType<?>> extraTargets() {
-        return TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(TARGET_TAG.get()));
+    private static boolean bool(Properties properties, String key, boolean fallback) {
+        String value = properties.getProperty(key);
+        if ("true".equalsIgnoreCase(value)) return true;
+        if ("false".equalsIgnoreCase(value)) return false;
+        return fallback;
     }
 
-    static TagKey<Block> gardenPlants() {
-        return TagKey.create(Registries.BLOCK, new ResourceLocation(PLANT_TAG.get()));
+    private static double number(Properties properties, String key, double fallback, double min, double max) {
+        try {
+            double value = Double.parseDouble(properties.getProperty(key, Double.toString(fallback)));
+            if (Double.isFinite(value) && value >= min && value <= max) return value;
+        } catch (NumberFormatException ignored) {
+            // Retain the documented default when an administrator enters an invalid value.
+        }
+        return fallback;
     }
 
-    private record ModuleRule(ForgeConfigSpec.BooleanValue enabled, ForgeConfigSpec.IntValue cooldown,
-                              ForgeConfigSpec.IntValue durability) {}
+    private static ResourceLocation tag(Properties properties, String key, String fallback) {
+        ResourceLocation id = ResourceLocation.tryParse(properties.getProperty(key, fallback));
+        return id == null ? new ResourceLocation(fallback) : id;
+    }
+
+    static void reset() {
+        settings = defaults();
+        HornServerPolicy.reset();
+    }
+    private static Settings defaults() {
+        return new Settings(true, 1F, true, new ResourceLocation(DEFAULT_TARGETS),
+                new ResourceLocation(DEFAULT_PLANTS), DEFAULT_MODULES, true, 3, 1024);
+    }
+
+    static boolean enabled(HornParts.Module module) { return settings.modules.get(module).enabled; }
+    static int cooldown(HornParts.Module module) { return settings.modules.get(module).cooldown; }
+    static int durability(HornParts.Module module) { return settings.modules.get(module).durability; }
+    static float microphoneOutput(float input) { return Math.min(input, settings.microphoneCap); }
+    static TagKey<EntityType<?>> extraTargets() { return TagKey.create(Registries.ENTITY_TYPE, settings.targets); }
+    static TagKey<Block> gardenPlants() { return TagKey.create(Registries.BLOCK, settings.plants); }
+
+    private record ModuleRule(boolean enabled, int cooldown, int durability) {}
+    private record Settings(boolean allowMicrophone, float microphoneCap, boolean allowFriendlyMobs,
+                             ResourceLocation targets, ResourceLocation plants,
+                            Map<HornParts.Module, ModuleRule> modules, boolean allowRecordedTapes,
+                            int recordingInterval, int maxRecordings) {}
 }

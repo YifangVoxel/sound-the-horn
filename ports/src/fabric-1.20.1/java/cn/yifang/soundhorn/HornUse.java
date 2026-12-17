@@ -309,10 +309,10 @@ public final class HornUse {
             Target impact = targets.get(i);
             LivingEntity target = impact.entity;
             float hit = beam && i == 1 ? damage * 0.70F : damage;
-            boolean knockback = !(target instanceof Player) || HornRules.ALLOW_PVP_KNOCKBACK.get();
+            boolean knockback = !(target instanceof Player) || HornServerPolicy.allowsPvpKnockback();
             if (!hurt(target, source, hit, knockback)) continue;
             impact(level, impact.point, forward, module.color(), volume);
-            if (bass) {
+            if (bass && knockback) {
                 int amplifier = Math.min(4, (int) (HornMath.unit(volume) * 5));
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, amplifier), player);
             }
@@ -380,7 +380,8 @@ public final class HornUse {
     static boolean eligible(ServerPlayer player, LivingEntity target) {
         if (target == player || !target.isAlive() || target.isSpectator()) return false;
         if (target instanceof Player other) {
-            return HornRules.ALLOW_PVP.get() && !player.isAlliedTo(other) && player.canHarmPlayer(other);
+            return HornServerPolicy.allowsPvpDamage() && player.serverLevel().getServer().isPvpAllowed()
+                    && !player.isAlliedTo(other) && player.canHarmPlayer(other);
         }
         if (HornRules.ALLOW_FRIENDLY_MOBS.get() && target instanceof Mob) return true;
         if (player.isAlliedTo(target)) return false;

@@ -1,16 +1,13 @@
 package cn.yifang.soundhorn;
 
-import com.mojang.logging.LogUtils;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.storage.LevelResource;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Properties;
@@ -31,8 +28,6 @@ final class HornRules {
     private static volatile Settings settings = defaults();
 
     static final Supplier<Boolean> ALLOW_MIC = () -> settings.allowMicrophone;
-    static final Supplier<Boolean> ALLOW_PVP = () -> settings.allowPvp;
-    static final Supplier<Boolean> ALLOW_PVP_KNOCKBACK = () -> settings.allowPvpKnockback;
     static final Supplier<Boolean> ALLOW_FRIENDLY_MOBS = () -> settings.allowFriendlyMobs;
 
     static boolean allowRecordedTapes() { return settings.allowRecordedTapes; }
@@ -42,52 +37,24 @@ final class HornRules {
     private HornRules() {}
 
     static void load(MinecraftServer server) {
-        var directory = server.getWorldPath(LevelResource.ROOT).resolve("serverconfig");
-        var file = directory.resolve("soundhorn-server.properties");
-        try {
-            Files.createDirectories(directory);
-            Properties properties = new Properties();
-            if (Files.isRegularFile(file)) {
-                try (var input = Files.newBufferedReader(file)) { properties.load(input); }
-            } else {
-                properties.setProperty("allowMicrophone", "true");
-                properties.setProperty("allowRecordedTapes", "true");
-                properties.setProperty("recordingUploadIntervalSeconds", "3");
-                properties.setProperty("maxWorldRecordings", "1024");
-                properties.setProperty("maxMicrophoneOutput", "1.0");
-                properties.setProperty("allowPvp", "false");
-                properties.setProperty("allowPvpKnockback", "true");
-                properties.setProperty("allowFriendlyMobs", "true");
-                properties.setProperty("extraTargets", DEFAULT_TARGETS);
-                properties.setProperty("gardenPlants", DEFAULT_PLANTS);
-                DEFAULT_MODULES.forEach((module, rule) -> {
-                    String key = "modules." + module.key() + ".";
-                    if (module != HornParts.Module.BASIC) properties.setProperty(key + "enabled", "true");
-                    properties.setProperty(key + "cooldownTicks", Integer.toString(rule.cooldown));
-                    properties.setProperty(key + "durabilityCost", Integer.toString(rule.durability));
-                });
-                try (var output = Files.newBufferedWriter(file)) { properties.store(output, "Sound the Horn! world settings"); }
-            }
-            var modules = new EnumMap<HornParts.Module, ModuleRule>(HornParts.Module.class);
-            DEFAULT_MODULES.forEach((module, rule) -> {
-                String key = "modules." + module.key() + ".";
-                modules.put(module, new ModuleRule(
-                        module == HornParts.Module.BASIC || bool(properties, key + "enabled", true),
-                        (int) number(properties, key + "cooldownTicks", rule.cooldown, 0, 1200),
-                        (int) number(properties, key + "durabilityCost", rule.durability, 0, 192)));
-            });
-            settings = new Settings(bool(properties, "allowMicrophone", true),
-                    (float) number(properties, "maxMicrophoneOutput", 1, 0, 1),
-                    bool(properties, "allowPvp", false), bool(properties, "allowPvpKnockback", true),
-                    bool(properties, "allowFriendlyMobs", true),
-                    tag(properties, "extraTargets", DEFAULT_TARGETS), tag(properties, "gardenPlants", DEFAULT_PLANTS),
-                    Map.copyOf(modules), bool(properties, "allowRecordedTapes", true),
-                    (int) number(properties, "recordingUploadIntervalSeconds", 3, 1, 60),
-                    (int) number(properties, "maxWorldRecordings", 1024, 1, 10000));
-        } catch (IOException | IllegalArgumentException error) {
-            LogUtils.getLogger().error("Could not load the horn's world settings from {}", file, error);
-            reset();
-        }
+        Properties instance = HornSettingsFiles.instance(FabricLoader.getInstance().getConfigDir());
+        Properties properties = HornSettingsFiles.merge(server, instance, new Properties());
+        HornServerPolicy.load(instance, properties);
+        var modules = new EnumMap<HornParts.Module, ModuleRule>(HornParts.Module.class);
+        DEFAULT_MODULES.forEach((module, rule) -> {
+            String key = "modules." + module.key() + ".";
+            modules.put(module, new ModuleRule(
+                    module == HornParts.Module.BASIC || bool(properties, key + "enabled", true),
+                    (int) number(properties, key + "cooldownTicks", rule.cooldown, 0, 1200),
+                    (int) number(properties, key + "durabilityCost", rule.durability, 0, 192)));
+        });
+        settings = new Settings(bool(properties, "allowMicrophone", true),
+                (float) number(properties, "maxMicrophoneOutput", 1, 0, 1),
+                bool(properties, "allowFriendlyMobs", true),
+                tag(properties, "extraTargets", DEFAULT_TARGETS), tag(properties, "gardenPlants", DEFAULT_PLANTS),
+                Map.copyOf(modules), bool(properties, "allowRecordedTapes", true),
+                (int) number(properties, "recordingUploadIntervalSeconds", 3, 1, 60),
+                (int) number(properties, "maxWorldRecordings", 1024, 1, 10000));
     }
 
     private static boolean bool(Properties properties, String key, boolean fallback) {
@@ -112,9 +79,12 @@ final class HornRules {
         return id == null ? new ResourceLocation(fallback) : id;
     }
 
-    static void reset() { settings = defaults(); }
+    static void reset() {
+        settings = defaults();
+        HornServerPolicy.reset();
+    }
     private static Settings defaults() {
-        return new Settings(true, 1F, false, true, true, new ResourceLocation(DEFAULT_TARGETS),
+        return new Settings(true, 1F, true, new ResourceLocation(DEFAULT_TARGETS),
                 new ResourceLocation(DEFAULT_PLANTS), DEFAULT_MODULES, true, 3, 1024);
     }
 
@@ -126,8 +96,8 @@ final class HornRules {
     static TagKey<Block> gardenPlants() { return TagKey.create(Registries.BLOCK, settings.plants); }
 
     private record ModuleRule(boolean enabled, int cooldown, int durability) {}
-    private record Settings(boolean allowMicrophone, float microphoneCap, boolean allowPvp, boolean allowPvpKnockback,
-                            boolean allowFriendlyMobs, ResourceLocation targets, ResourceLocation plants,
+    private record Settings(boolean allowMicrophone, float microphoneCap, boolean allowFriendlyMobs,
+                             ResourceLocation targets, ResourceLocation plants,
                             Map<HornParts.Module, ModuleRule> modules, boolean allowRecordedTapes,
                             int recordingInterval, int maxRecordings) {}
 }

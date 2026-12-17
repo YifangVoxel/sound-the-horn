@@ -79,7 +79,7 @@ public final class SoundHorn {
 
     public SoundHorn(IEventBus bus) {
         bus.addListener(SoundHorn::registerEntries);
-        bus.addListener((RegisterPayloadHandlersEvent event) -> HornPlatform.registerPackets(event.registrar("16")));
+        bus.addListener((RegisterPayloadHandlersEvent event) -> HornPlatform.registerPackets(event.registrar("17")));
         HornLifecycle.register();
         Treasures.register();
     }

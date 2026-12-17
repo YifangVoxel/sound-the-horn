@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
@@ -15,6 +16,8 @@ final class HornLifecycle {
 
     static void register() {
         var bus = NeoForge.EVENT_BUS;
+        bus.addListener((RegisterCommandsEvent event) -> HornCommands.register(event.getDispatcher(),
+                source -> source.hasPermission(2), source -> source.getServer().isPvpAllowed()));
         bus.addListener((ServerStartingEvent event) -> HornRules.load(event.getServer()));
         bus.addListener((ServerStoppedEvent event) -> {
             HornUse.stopped();

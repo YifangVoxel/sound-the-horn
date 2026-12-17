@@ -71,6 +71,7 @@ public final class HornManualScreen extends Screen {
         String[] modules = {"whale_song", "electric_king", "bass_cannon", "full_distortion", "reverse_wave", "blast_roar"};
         for (String id : modules) addRecipe(id, tr(id));
 
+        addRecipe("guide_book", Component.empty());
         addRecipe("blank_tape", tr("blank_tape"));
         String[] tapes = {"steel_tape", "villager_tape", "burst_tape", "wolf_tape", "cow_tape", "sheep_tape",
                 "chicken_tape", "pig_tape", "snap_tape"};

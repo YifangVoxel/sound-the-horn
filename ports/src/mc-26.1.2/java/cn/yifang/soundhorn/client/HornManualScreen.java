@@ -12,6 +12,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
 import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
@@ -77,6 +78,9 @@ public final class HornManualScreen extends Screen {
         String[] modules = {"whale_song", "electric_king", "bass_cannon", "full_distortion", "reverse_wave", "blast_roar"};
         for (String id : modules) addRecipe(id, tr(id));
 
+        pages.add(new Page(new ItemStack(SoundHorn.GUIDE.get()),
+                grid(List.of(new ItemStack(Items.BOOK), new ItemStack(Items.NOTE_BLOCK)), 3),
+                tr("shapeless"), Component.empty()));
         addRecipe("blank_tape", tr("blank_tape"));
         String[] tapes = {"steel_tape", "villager_tape", "burst_tape", "wolf_tape", "cow_tape", "sheep_tape",
                 "chicken_tape", "pig_tape", "snap_tape"};

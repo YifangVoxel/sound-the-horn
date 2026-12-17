@@ -177,5 +177,14 @@
   "guide.soundhorn.full_distortion": "360度低伤害声波，破坏范围内植物、树叶与成熟作物。",
   "guide.soundhorn.reverse_wave": "将玩家向视线方向的反面击退，同时恢复生命值。释放后 2–5 秒内摔落伤害减少 80%，时长随出力增加。",
   "guide.soundhorn.blast_roar": "命中地形产生巨型爆坑与巨量伤害，冷却时间极长，耐久消耗极高。",
-  "guide.soundhorn.horn": "按住使用键蓄力，松手吹响。\n期间采集麦克风音量，潜行使用打开改装"
+  "guide.soundhorn.horn": "按住使用键蓄力，松手吹响。\n期间采集麦克风音量，潜行使用打开改装",
+  "command.soundhorn.pvp.on": "开启",
+  "command.soundhorn.pvp.off": "关闭",
+  "command.soundhorn.pvp.reset": "已恢复使用实例级 PvP 默认值。",
+  "command.soundhorn.pvp.save_failed": "无法保存喇叭 PvP 设置。请查看服务端日志。",
+  "command.soundhorn.pvp.status": "喇叭 PvP：%s。原版 PvP：%s。实际生效的喇叭 PvP：%s。",
+  "command.soundhorn.pvp.mode.0": "0（关闭）",
+  "command.soundhorn.pvp.mode.1": "1（仅伤害）",
+  "command.soundhorn.pvp.mode.2": "2（伤害与击退）",
+  "command.soundhorn.cooldown.status": "喇叭冷却：%s。"
 }

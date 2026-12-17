@@ -21,7 +21,6 @@ public final class HornManual extends Item {
             .filter(tape -> tape != HornParts.Tape.DEFAULT).toList();
     private static final String DISCOVERED = "SoundHornDiscoveredTapes";
     private static final String RECORDING = "SoundHornManualRecording";
-    private static final String PENDING_BOOK = "SoundHornPendingManual";
 
     HornManual() { super(new Properties().stacksTo(1)); }
 
@@ -94,7 +93,6 @@ public final class HornManual extends Item {
     }
 
     static void join(ServerPlayer player) {
-        HornPlayerData.of(player).putBoolean(PENDING_BOOK, true);
         scan(player);
     }
 
@@ -103,19 +101,11 @@ public final class HornManual extends Item {
         var next = HornPlayerData.of(replacement);
         next.putLong(DISCOVERED, previous.getLong(DISCOVERED));
         if (previous.hasUUID(RECORDING)) next.putUUID(RECORDING, previous.getUUID(RECORDING));
-        if (previous.getBoolean(PENDING_BOOK)) next.putBoolean(PENDING_BOOK, true);
     }
 
     static void tick(ServerPlayer player) {
         if (player.tickCount % 10 != 0) return;
         scan(player);
-        var data = HornPlayerData.of(player);
-        if (data.getBoolean(PENDING_BOOK)) {
-            ItemStack book = new ItemStack(SoundHorn.GUIDE.get());
-            boolean hasBook = java.util.stream.Stream.concat(player.getInventory().items.stream(),
-                    player.getInventory().offhand.stream()).anyMatch(stack -> stack.is(SoundHorn.GUIDE.get()));
-            if (hasBook || player.getInventory().add(book)) data.remove(PENDING_BOOK);
-        }
     }
 
     public static void crafted(Player owner, ItemStack result, net.minecraft.world.inventory.CraftingContainer crafting) {
