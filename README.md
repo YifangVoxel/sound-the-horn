@@ -19,6 +19,8 @@
 
 ### 常见问题
 
+[完整 FAQ 与常用指令](docs/FAQ.md#简体中文)
+
 - **手册怎么拿？** 用一本书和一个音符盒无序合成。手册内也能查到这份配方，进世界时不会自动送书。
 - **喇叭会伤害其他玩家吗？** 新实例默认允许伤害与击退。喇叭伤害和幽匿感知玩家都需要开启原版 PvP，并受队伍规则限制。旧配置会保留原档位。
 - **配置和录音在哪？** 默认配置在 `config/soundhorn/soundhorn-server.properties`，旧世界的设置继续优先。录音保存在房主或服务器的世界存档里。
@@ -51,6 +53,8 @@
 3. For multiplayer, install the same mod version on the client and server, using the build for each side's loader.
 
 ### FAQ
+
+[Full FAQ and common commands](docs/FAQ.md#english)
 
 - **How do I get a handbook?** Craft it with a book and a note block in any arrangement. Its recipe is also listed inside the handbook. Entering a world no longer gives you a copy.
 - **Can horns hurt other players?** New instances allow damage and knockback by default. Horn damage and Sculk Horn player outlines require vanilla PvP and respect team rules. Existing settings retain their previous mode.
