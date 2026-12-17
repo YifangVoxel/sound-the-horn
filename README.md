@@ -2,7 +2,7 @@
 
 [简体中文](#简体中文) · [English](#english)
 
-| Minecraft Java | 加载器 / Loader | 游戏 Java / Java runtime |
+| Minecraft | 模组加载器 / Loader | Java版本 / Java runtime |
 | --- | --- | --- |
 | 1.20.1 | Forge | 17 |
 | 1.20.1 | Fabric | 17 |
